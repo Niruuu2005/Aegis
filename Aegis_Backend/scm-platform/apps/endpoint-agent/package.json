@@ -1,0 +1,10 @@
+{
+  "name": "endpoint-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Outbound Endpoint Posture & CIS Compliance Agent for Aegis SCM.",
+  "scripts": {
+    "start": "node index.js --daemon",
+    "scan-once": "node index.js --once"
+  }
+}

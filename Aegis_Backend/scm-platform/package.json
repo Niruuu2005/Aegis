@@ -13,6 +13,8 @@
     "demo:loop": "node -r ./scripts/load-env.js scripts/demo-loop.mjs",
     "benchmarks:import": "node -r ./scripts/load-env.js scripts/import-benchmarks.js",
     "drift:simulate": "node -r ./scripts/load-env.js scripts/simulate-drift.js",
+    "start:agent": "node -r ./scripts/load-env.js apps/endpoint-agent/index.js --daemon",
+    "agent:scan": "node -r ./scripts/load-env.js apps/endpoint-agent/index.js --once",
     "lint": "eslint .",
     "format": "prettier --write .",
     "prepare": "husky install"

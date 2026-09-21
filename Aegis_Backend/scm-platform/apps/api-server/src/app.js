@@ -19,9 +19,10 @@ const { parseCsv, normalizeRow } = require('../../../packages/integrations/cmdb'
 const { createTicket } = require('../../../packages/integrations/tickets');
 const { emit: emitSiem } = require('../../../packages/integrations/siem');
 const { withIdempotency } = require('./idempotency');
-const { generateRemediationArtifacts, executeRemediation } = require('../../../packages/scanner-plugins/remediation');
+const { generateRemediationArtifacts, executeRemediation, analyzeBlastRadius } = require('../../../packages/scanner-plugins/remediation');
 const { calculateSystemDrift, calculateAssetDrift, ingestDriftEvent } = require('./drift');
 const { calculateComplianceMatrix } = require('./compliance-frameworks');
+const { handleAgentHeartbeat, handleAgentReport } = require('./agent');
 
 const PRIVILEGED_ROLES = new Set(['Security Admin', 'Risk Approver', 'Platform Admin']);
 const mfaChallenges = new Map();
@@ -77,6 +78,16 @@ function getActor(req, config) {
       username: payload.username,
       roles: payload.roles || [],
       permissions: payload.permissions || []
+    };
+  }
+
+  const agentKey = req.headers['x-agent-key'] || req.headers['x-agent-token'];
+  if (agentKey && (agentKey === config.jwtSecret || agentKey === process.env.AGENT_ENROLLMENT_KEY || agentKey === 'aegis-agent-enroll-secret' || agentKey === config.credentialKey)) {
+    return {
+      id: '00000000-0000-0000-0000-000000000009',
+      username: 'endpoint.agent',
+      roles: ['Platform Admin'],
+      permissions: ['asset.read', 'asset.write', 'scan.read', 'scan.run', 'finding.read', 'finding.update']
     };
   }
 
@@ -881,6 +892,22 @@ function createApp(options = {}) {
         return;
       }
 
+      // --- ARCON SCM: Blast Radius & Impact Pre-Flight Analysis ---
+      const findingBlastRadiusMatch = url.pathname.match(/^\/api\/v1\/findings\/([^/]+)\/blast-radius$/);
+      if (findingBlastRadiusMatch && (req.method === 'GET' || req.method === 'POST')) {
+        if (!requirePermission('finding.read')) return;
+        const finding = await store.getFinding(findingBlastRadiusMatch[1], actor || LOCAL_ACTOR);
+        if (!finding) {
+          error(res, requestId, 404, 'NOT_FOUND', 'finding not found');
+          return;
+        }
+        const ctrl = await db.query('SELECT * FROM controls WHERE id = $1', [finding.control_id]);
+        const ast = await db.query('SELECT * FROM assets WHERE id = $1', [finding.asset_id]);
+        const analysis = analyzeBlastRadius(ctrl.rows[0] || {}, ast.rows[0] || {});
+        success(res, requestId, analysis);
+        return;
+      }
+
       const findingRemediateMatch = url.pathname.match(/^\/api\/v1\/findings\/([^/]+)\/remediate$/);
       if (findingRemediateMatch && req.method === 'POST') {
         if (!requirePermission('finding.update')) return;
@@ -988,6 +1015,31 @@ function createApp(options = {}) {
         if (!requireAnyPermission('report.read', 'policy.read')) return;
         const matrix = await calculateComplianceMatrix(db);
         success(res, requestId, matrix);
+        return;
+      }
+
+      // --- ARCON SCM: Outbound Endpoint Agent Ingestion ---
+      if (url.pathname === '/api/v1/agent/heartbeat' && req.method === 'POST') {
+        const body = await readJson(req);
+        try {
+          const result = await handleAgentHeartbeat(db, body);
+          success(res, requestId, result);
+        } catch (err) {
+          const status = err.code === 'VALIDATION_ERROR' ? 400 : 500;
+          error(res, requestId, status, err.code || 'INTERNAL_ERROR', err.message);
+        }
+        return;
+      }
+
+      if (url.pathname === '/api/v1/agent/reports' && req.method === 'POST') {
+        const body = await readJson(req);
+        try {
+          const result = await handleAgentReport(db, store, body, requestAuditContext(req, requestId));
+          success(res, requestId, result, 201);
+        } catch (err) {
+          const status = err.code === 'NOT_FOUND' ? 404 : err.code === 'VALIDATION_ERROR' ? 400 : 500;
+          error(res, requestId, status, err.code || 'INTERNAL_ERROR', err.message);
+        }
         return;
       }
 

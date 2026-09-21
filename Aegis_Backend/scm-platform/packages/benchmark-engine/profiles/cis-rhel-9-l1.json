@@ -1,0 +1,66 @@
+{
+  "benchmark_id": "cis-rhel-9-l1",
+  "name": "CIS Red Hat Enterprise Linux 9 Benchmark Level 1",
+  "version": "v1.0.0",
+  "technology_type": "linux",
+  "description": "Enterprise CIS Level 1 hardening benchmark for RHEL 9 and CentOS Stream 9, aligned with NIST 800-53, PCI-DSS 4.0, and ISO 27001.",
+  "controls": [
+    {
+      "control_code": "CIS-RHEL-SEL-01",
+      "title": "Ensure SELinux State is Enforcing",
+      "description": "SELinux provides mandatory access control (MAC) mechanisms to confine flawed or compromised applications.",
+      "severity": "critical",
+      "expected_value": { "SELinux": "enforcing" },
+      "check_logic": {
+        "plugin": "ssh-linux",
+        "rule": "selinux_enforcing",
+        "live_check": { "type": "command", "command": "getenforce" }
+      },
+      "remediation": "setenforce 1 && sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config",
+      "rollback": "setenforce 0 && sed -i 's/^SELINUX=.*/SELINUX=permissive/' /etc/selinux/config",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "1.6.1.2", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "AC-3", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 2.2.1", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-RHEL-FW-01",
+      "title": "Ensure Firewalld Service is Enabled and Active",
+      "description": "Firewalld provides dynamically managed host firewall rules with network zone support.",
+      "severity": "critical",
+      "expected_value": { "firewalld": "active" },
+      "check_logic": {
+        "plugin": "ssh-linux",
+        "rule": "firewall_enabled",
+        "live_check": { "type": "service_status", "service": "firewalld" }
+      },
+      "remediation": "systemctl enable --now firewalld",
+      "rollback": "systemctl disable --now firewalld",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "4.4", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "SC-7", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 1.3.1", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-RHEL-CRYPTO-01",
+      "title": "Ensure System-Wide Crypto Policy is DEFAULT or FIPS",
+      "description": "Centralized cryptographic policies ensure only approved algorithms and key lengths are used by core services.",
+      "severity": "high",
+      "expected_value": { "crypto_policy": "DEFAULT" },
+      "check_logic": {
+        "plugin": "ssh-linux",
+        "rule": "crypto_policy",
+        "live_check": { "type": "command", "command": "update-crypto-policies --show" }
+      },
+      "remediation": "update-crypto-policies --set DEFAULT",
+      "rollback": "update-crypto-policies --set LEGACY",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "1.2.1", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "SC-13", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 4.2.1", "mapping_strength": "direct" }
+      ]
+    }
+  ]
+}

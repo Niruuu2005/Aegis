@@ -154,7 +154,61 @@ async function executeRemediation({ asset, control, actor, dryRun = false }) {
   };
 }
 
+/**
+ * Pre-flight blast radius & service impact analysis before applying remediation
+ */
+function analyzeBlastRadius(control, asset = {}) {
+  const code = control.control_code || 'CTRL-UNKNOWN';
+  const rem = String(control.remediation || '');
+  const isWindows = (asset.technology_type || '').toLowerCase() === 'windows';
+
+  let affectedService = 'none';
+  let restartRequired = false;
+  let targetFile = 'system configuration';
+  let syntaxCheckCommand = null;
+  let riskLevel = 'low';
+
+  if (rem.includes('sshd') || rem.includes('/etc/ssh/')) {
+    affectedService = 'sshd.service';
+    restartRequired = true;
+    targetFile = '/etc/ssh/sshd_config';
+    syntaxCheckCommand = 'sshd -t';
+    riskLevel = 'medium';
+  } else if (rem.includes('firewalld') || rem.includes('ufw')) {
+    affectedService = rem.includes('ufw') ? 'ufw.service' : 'firewalld.service';
+    restartRequired = false;
+    targetFile = 'firewall rule table';
+    riskLevel = 'high';
+  } else if (rem.includes('auditd')) {
+    affectedService = 'auditd.service';
+    restartRequired = true;
+    targetFile = '/etc/audit/auditd.conf';
+    riskLevel = 'medium';
+  } else if (rem.includes('NetFirewallProfile') || isWindows) {
+    affectedService = 'MpsSvc (Windows Defender Firewall)';
+    restartRequired = false;
+    targetFile = 'Windows Registry / WMI';
+    riskLevel = 'medium';
+  }
+
+  const expectedKey = Object.keys(control.expected_value || {})[0] || 'setting';
+  const expectedVal = Object.values(control.expected_value || {})[0] || 'compliant';
+
+  return {
+    control_code: code,
+    title: control.title || 'Remediation',
+    asset_hostname: asset.hostname || 'target',
+    target_file: targetFile,
+    affected_service: affectedService,
+    restart_required: restartRequired,
+    risk_level: riskLevel,
+    syntax_check_command: syntaxCheckCommand,
+    diff_preview: `--- ${targetFile} (original)\n+++ ${targetFile} (remediated)\n- ${expectedKey} <drifted>\n+ ${expectedKey} ${expectedVal}`
+  };
+}
+
 module.exports = {
   generateRemediationArtifacts,
-  executeRemediation
+  executeRemediation,
+  analyzeBlastRadius
 };
