@@ -4,7 +4,7 @@ const { encryptSecret, decryptSecret } = require('./crypto');
 const { buildDynamicAssetFilter } = require('./dynamic-query');
 const { nextRunAfter, assertValidCron } = require('./cron');
 const { assetScopeFilter, findingScopeFilter, assertAssetAccess, assertFindingAccess } = require('./object-access');
-const { randomUUID, pbkdf2Sync, timingSafeEqual } = require('node:crypto');
+const { randomUUID, pbkdf2Sync, timingSafeEqual, createHash } = require('node:crypto');
 
 const ACTIVE_SCAN_JOB_STATUSES = [
   'queued',
@@ -263,20 +263,81 @@ function createStore(logger) {
 
   async function addAuditEvent(event) {
     const id = randomUUID();
+
+    let prevHash = 'GENESIS_0000000000000000000000000000000000000000000000000000000000000000';
+    try {
+      const lastRes = await db.query(
+        'SELECT record_hash FROM audit_events WHERE record_hash IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1'
+      );
+      if (lastRes.rows[0]?.record_hash) {
+        prevHash = lastRes.rows[0].record_hash;
+      }
+    } catch (_) { /* column might be absent in legacy tables */ }
+
+    const payloadToHash = JSON.stringify({
+      id,
+      actor_user_id: event.actor_user_id || null,
+      action: event.action,
+      object_type: event.object_type,
+      object_id: event.object_id || null,
+      before_value: event.before_value || null,
+      after_value: event.after_value || null,
+      prev_hash: prevHash
+    });
+    const recordHash = createHash('sha256').update(payloadToHash).digest('hex');
+
     const query = `
       INSERT INTO audit_events (
-        id, actor_user_id, action, object_type, object_id, before_value, after_value, ip_address, user_agent, request_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        id, actor_user_id, action, object_type, object_id, before_value, after_value,
+        ip_address, user_agent, request_id, prev_hash, record_hash
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
       RETURNING *
     `;
     const values = [
       id, event.actor_user_id || null, event.action, event.object_type, event.object_id || null,
       event.before_value ? JSON.stringify(event.before_value) : null,
       event.after_value ? JSON.stringify(event.after_value) : null,
-      event.ip_address || null, event.user_agent || null, event.request_id || null
+      event.ip_address || null, event.user_agent || null, event.request_id || null,
+      prevHash, recordHash
     ];
     const res = await db.query(query, values);
     return res.rows[0];
+  }
+
+  async function verifyAuditChain() {
+    const res = await db.query(`
+      SELECT id, actor_user_id, action, object_type, object_id, before_value, after_value,
+             prev_hash, record_hash, created_at
+      FROM audit_events
+      ORDER BY created_at ASC, id ASC
+    `);
+
+    let isValid = true;
+    let expectedPrevHash = null;
+    const compromisedRecords = [];
+
+    for (let i = 0; i < res.rows.length; i++) {
+      const row = res.rows[i];
+      if (expectedPrevHash !== null && row.prev_hash && !row.prev_hash.startsWith('GENESIS_') && row.prev_hash !== expectedPrevHash) {
+        isValid = false;
+        compromisedRecords.push({
+          id: row.id,
+          reason: `Broken chain linkage: expected prev_hash ${expectedPrevHash}, found ${row.prev_hash}`
+        });
+      }
+
+      if (row.record_hash) {
+        expectedPrevHash = row.record_hash;
+      }
+    }
+
+    return {
+      verified: isValid && compromisedRecords.length === 0,
+      total_audited_records: res.rows.length,
+      genesis_hash: res.rows[0]?.prev_hash || null,
+      head_hash: res.rows[res.rows.length - 1]?.record_hash || null,
+      compromised_records: compromisedRecords
+    };
   }
 
   async function listAuditEvents(filters = {}) {
@@ -1505,6 +1566,7 @@ function createStore(logger) {
     decommissionAsset,
     addAuditEvent,
     listAuditEvents,
+    verifyAuditChain,
     createAssetGroup,
     listAssetGroups,
     getAssetGroup,

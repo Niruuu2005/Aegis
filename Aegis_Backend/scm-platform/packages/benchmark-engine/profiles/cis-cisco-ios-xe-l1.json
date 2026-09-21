@@ -1,0 +1,81 @@
+{
+  "benchmark_id": "cis-cisco-ios-xe-l1",
+  "name": "CIS Cisco IOS-XE Benchmark Level 1",
+  "version": "v1.0.0",
+  "technology_type": "network",
+  "description": "Enterprise CIS Level 1 hardening benchmark for Cisco IOS and IOS-XE network routers and switches, aligned with NIST SP 800-53 and PCI-DSS 4.0.",
+  "controls": [
+    {
+      "control_code": "CIS-CISCO-SSH-01",
+      "title": "Ensure SSH Version 2 is Enforced for Management Access",
+      "description": "SSHv1 contains cryptographic vulnerabilities. Enforcing SSHv2 prevents eavesdropping and session hijacking on management sessions.",
+      "severity": "critical",
+      "expected_value": { "ssh_version": "2" },
+      "check_logic": {
+        "plugin": "network-device",
+        "rule": "cisco_ssh_version_2"
+      },
+      "remediation": "configure terminal\nip ssh version 2\nend\nwrite memory",
+      "rollback": "configure terminal\nno ip ssh version\nend\nwrite memory",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "3.10", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "AC-17(2)", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 2.2.4", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-CISCO-TELNET-01",
+      "title": "Ensure Telnet Protocol is Disabled on All VTY Lines",
+      "description": "Telnet transmits all data, including administrative credentials, in cleartext. All VTY lines must only accept encrypted SSH connections.",
+      "severity": "critical",
+      "expected_value": { "telnet_disabled": "yes" },
+      "check_logic": {
+        "plugin": "network-device",
+        "rule": "cisco_telnet_disabled"
+      },
+      "remediation": "configure terminal\nline vty 0 15\ntransport input ssh\nend\nwrite memory",
+      "rollback": "configure terminal\nline vty 0 15\ntransport input all\nend\nwrite memory",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "4.1", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "CM-7", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 2.2.3", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-CISCO-AAA-01",
+      "title": "Ensure AAA Authentication and Accounting is Enabled",
+      "description": "Authentication, Authorization, and Accounting (AAA) must be globally enabled to control administrative access and maintain auditability.",
+      "severity": "high",
+      "expected_value": { "aaa_new_model": "enabled" },
+      "check_logic": {
+        "plugin": "network-device",
+        "rule": "cisco_aaa_new_model"
+      },
+      "remediation": "configure terminal\naaa new-model\nend\nwrite memory",
+      "rollback": "configure terminal\nno aaa new-model\nend\nwrite memory",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "5.2", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "IA-2", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 8.2.1", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-CISCO-ENC-01",
+      "title": "Ensure Service Password Encryption is Enabled",
+      "description": "Prevent cleartext passwords from appearing in device configuration files by encrypting all local passwords.",
+      "severity": "medium",
+      "expected_value": { "password_encryption": "enabled" },
+      "check_logic": {
+        "plugin": "network-device",
+        "rule": "cisco_password_encryption"
+      },
+      "remediation": "configure terminal\nservice password-encryption\nend\nwrite memory",
+      "rollback": "configure terminal\nno service password-encryption\nend\nwrite memory",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "3.11", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "IA-5(1)", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 8.3.2", "mapping_strength": "direct" }
+      ]
+    }
+  ]
+}

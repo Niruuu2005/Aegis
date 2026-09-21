@@ -1,11 +1,15 @@
 const fixtureLinux = require('./fixture-linux');
 const sshLinux = require('./ssh-linux');
 const winrmWindows = require('./winrm-windows');
+const databaseSql = require('./database-sql');
+const networkDevice = require('./network-device');
 
 const PLUGINS = {
   'fixture-linux': fixtureLinux,
   'ssh-linux': sshLinux,
-  'winrm-windows': winrmWindows
+  'winrm-windows': winrmWindows,
+  'database-sql': databaseSql,
+  'network-device': networkDevice
 };
 
 function getPlugin(name) {

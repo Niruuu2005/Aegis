@@ -225,6 +225,7 @@ services:
       - ../database/migrations/0012_policy_mappings.sql:/docker-entrypoint-initdb.d/12_mappings.sql:ro
       - ../database/migrations/0013_arcon_benchmark_libraries.sql:/docker-entrypoint-initdb.d/13_benchmarks.sql:ro
       - ../database/migrations/0014_enterprise_simulation_assets.sql:/docker-entrypoint-initdb.d/14_sim_assets.sql:ro
+      - ../database/migrations/0015_cryptographic_audit_chain.sql:/docker-entrypoint-initdb.d/15_audit_chain.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U scm -d scm"]
       interval: 5s

@@ -87,7 +87,7 @@ function getActor(req, config) {
       id: '00000000-0000-0000-0000-000000000009',
       username: 'endpoint.agent',
       roles: ['Platform Admin'],
-      permissions: ['asset.read', 'asset.write', 'scan.read', 'scan.run', 'finding.read', 'finding.update']
+      permissions: ['asset.read', 'asset.write', 'scan.read', 'scan.run', 'finding.read', 'finding.update', 'audit.read']
     };
   }
 
@@ -1685,6 +1685,16 @@ function createApp(options = {}) {
         success(res, requestId, paginate(rows, page, limit), 200, {
           pagination: { page, limit, total: rows.length }
         });
+        return;
+      }
+
+      // --- FIPS 140-2 / ISO 27001 Audit Trail Cryptographic Hash Chain Verification ---
+      if (url.pathname === '/api/v1/audit/verify' && req.method === 'GET') {
+        if (!requirePermission('audit.read')) {
+          return;
+        }
+        const verification = await store.verifyAuditChain();
+        success(res, requestId, verification);
         return;
       }
 

@@ -1,0 +1,81 @@
+{
+  "benchmark_id": "cis-postgresql-16-l1",
+  "name": "CIS PostgreSQL 16 Benchmark Level 1",
+  "version": "v1.0.0",
+  "technology_type": "postgresql",
+  "description": "Enterprise CIS Level 1 hardening benchmark for PostgreSQL 16 database clusters, aligned with NIST SP 800-53 Rev 5 and PCI-DSS 4.0.",
+  "controls": [
+    {
+      "control_code": "CIS-PG-SSL-01",
+      "title": "Ensure SSL is Enabled for PostgreSQL Network Traffic",
+      "description": "PostgreSQL connections across networks must be protected using TLS encryption to prevent eavesdropping and credential interception.",
+      "severity": "critical",
+      "expected_value": { "ssl": "on" },
+      "check_logic": {
+        "plugin": "database-sql",
+        "rule": "pg_ssl_enabled"
+      },
+      "remediation": "ALTER SYSTEM SET ssl = 'on'; SELECT pg_reload_conf();",
+      "rollback": "ALTER SYSTEM SET ssl = 'off'; SELECT pg_reload_conf();",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "3.10", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "SC-8", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 4.2.1", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-PG-AUTH-01",
+      "title": "Ensure Password Encryption is set to SCRAM-SHA-256",
+      "description": "SCRAM-SHA-256 provides modern cryptographic hashing and mutual authentication, replacing insecure legacy md5 password hashing.",
+      "severity": "high",
+      "expected_value": { "password_encryption": "scram-sha-256" },
+      "check_logic": {
+        "plugin": "database-sql",
+        "rule": "pg_password_encryption"
+      },
+      "remediation": "ALTER SYSTEM SET password_encryption = 'scram-sha-256'; SELECT pg_reload_conf();",
+      "rollback": "ALTER SYSTEM SET password_encryption = 'md5'; SELECT pg_reload_conf();",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "5.2", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "IA-5(1)", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 8.3.2", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-PG-LOG-01",
+      "title": "Ensure Connection Audit Logging is Enabled",
+      "description": "Log successful and attempted database connections to facilitate forensic investigation and detect brute force attacks.",
+      "severity": "medium",
+      "expected_value": { "log_connections": "on" },
+      "check_logic": {
+        "plugin": "database-sql",
+        "rule": "pg_log_connections"
+      },
+      "remediation": "ALTER SYSTEM SET log_connections = 'on'; SELECT pg_reload_conf();",
+      "rollback": "ALTER SYSTEM SET log_connections = 'off'; SELECT pg_reload_conf();",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "8.5", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "AU-2", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 10.2.1", "mapping_strength": "direct" }
+      ]
+    },
+    {
+      "control_code": "CIS-PG-PERM-01",
+      "title": "Ensure Public Schema Object Creation Privileges are Revoked",
+      "description": "Revoking CREATE privilege on the public schema prevents unauthorized database users from injecting unprivileged database functions.",
+      "severity": "high",
+      "expected_value": { "public_create_revoked": "yes" },
+      "check_logic": {
+        "plugin": "database-sql",
+        "rule": "pg_public_schema_revoked"
+      },
+      "remediation": "REVOKE CREATE ON SCHEMA public FROM PUBLIC;",
+      "rollback": "GRANT CREATE ON SCHEMA public TO PUBLIC;",
+      "mappings": [
+        { "framework": "CIS", "framework_version": "v8", "framework_control_id": "3.3", "mapping_strength": "direct" },
+        { "framework": "NIST", "framework_version": "SP 800-53 Rev 5", "framework_control_id": "AC-6", "mapping_strength": "direct" },
+        { "framework": "PCI-DSS", "framework_version": "v4.0", "framework_control_id": "Requirement 7.2.1", "mapping_strength": "direct" }
+      ]
+    }
+  ]
+}
