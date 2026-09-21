@@ -16,6 +16,7 @@ const pool = new Pool({
 });
 
 const WORKER_ID = process.env.WORKER_ID || process.env.SCANNER_WORKER_ID || `scanner-${randomUUID()}`;
+const WORKER_ZONE = process.env.WORKER_ZONE ? process.env.WORKER_ZONE.trim().toLowerCase() : null;
 const POLL_INTERVAL_MS = Number(process.env.SCANNER_POLL_MS || 2000);
 const JOB_TIMEOUT_MS = Number(process.env.SCANNER_JOB_TIMEOUT_SECONDS || 900) * 1000;
 
@@ -161,14 +162,24 @@ async function processNextJob() {
   try {
     await client.query('BEGIN');
 
-    const res = await client.query(`
+    let query = `
       SELECT j.id, j.asset_id, j.policy_version_id, j.scan_batch_id
       FROM scan_jobs j
+      JOIN assets a ON a.id = j.asset_id
       WHERE j.status = 'queued'
+    `;
+    const params = [];
+    if (WORKER_ZONE) {
+      params.push(WORKER_ZONE);
+      query += ` AND (LOWER(COALESCE(a.tags->>'zone', a.tags->>'network_zone', '')) = $1)`;
+    }
+    query += `
       ORDER BY j.created_at ASC
-      FOR UPDATE SKIP LOCKED
+      FOR UPDATE OF j SKIP LOCKED
       LIMIT 1
-    `);
+    `;
+
+    const res = await client.query(query, params);
 
     if (res.rows.length === 0) {
       await client.query('COMMIT');
@@ -498,7 +509,7 @@ async function processDueSchedules() {
 }
 
 async function loop() {
-  console.log(`[${WORKER_ID}] Scanner worker started. cwd=${process.cwd()} plugins=${path.resolve(__dirname, '../../packages/scanner-plugins')}`);
+  console.log(`[${WORKER_ID}] Scanner worker started in zone: ${WORKER_ZONE || 'all'}. cwd=${process.cwd()} plugins=${path.resolve(__dirname, '../../packages/scanner-plugins')}`);
   while (true) {
     try {
       await upsertWorkerHeartbeat(pool, WORKER_ID, 'scanner');

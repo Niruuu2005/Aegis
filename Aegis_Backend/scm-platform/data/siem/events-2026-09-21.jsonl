@@ -36,3 +36,9 @@
 {"severity":"high","event_type":"test.integration","emitted_at":"2026-09-21T04:21:48.875Z"}
 {"event_type":"exception.approve","exception_id":"1f69cc2e-c230-4a41-860b-1d12c16d617d","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T04:22:09.180Z"}
 {"event_type":"exception.revoke","exception_id":"1f69cc2e-c230-4a41-860b-1d12c16d617d","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T04:22:09.195Z"}
+{"event_type":"exception.approve","exception_id":"77bd5bef-acf6-42ed-a865-e6127463627f","finding_id":"8b89f0d0-19b7-4ace-96a8-b317f4e89657","actor":"risk.approver","emitted_at":"2026-09-21T05:46:25.951Z"}
+{"event_type":"finding.create","severity":"critical","finding_id":"test","emitted_at":"2026-09-21T05:46:39.007Z"}
+{"asset_id":"b035649a-0c37-49e2-a088-9ce54c4f7ee5","hostname":"linux-bad-01","severity":"critical","event_type":"finding.create","finding_id":"8b89f0d0-19b7-4ace-96a8-b317f4e89657","emitted_at":"2026-09-21T05:46:39.519Z"}
+{"severity":"high","event_type":"test.integration","emitted_at":"2026-09-21T05:46:39.536Z"}
+{"event_type":"exception.approve","exception_id":"658f00c1-b651-4405-8657-e6a85d7552a2","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T05:47:07.335Z"}
+{"event_type":"exception.revoke","exception_id":"658f00c1-b651-4405-8657-e6a85d7552a2","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T05:47:07.362Z"}

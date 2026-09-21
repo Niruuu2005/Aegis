@@ -140,6 +140,11 @@ services:
       - ../database/migrations/0007_p1_mfa_sso.sql:/docker-entrypoint-initdb.d/07_mfa.sql:ro
       - ../database/migrations/0008_p1_report_schedule_runtime.sql:/docker-entrypoint-initdb.d/08_report_sched.sql:ro
       - ../database/migrations/0009_p1_honesty_gaps.sql:/docker-entrypoint-initdb.d/09_honesty.sql:ro
+      - ../database/migrations/0010_asset_unique_hostname.sql:/docker-entrypoint-initdb.d/10_unique_host.sql:ro
+      - ../database/migrations/0011_idempotency_keys.sql:/docker-entrypoint-initdb.d/11_idempotency.sql:ro
+      - ../database/migrations/0012_policy_mappings.sql:/docker-entrypoint-initdb.d/12_mappings.sql:ro
+      - ../database/migrations/0013_arcon_benchmark_libraries.sql:/docker-entrypoint-initdb.d/13_benchmarks.sql:ro
+      - ../database/migrations/0014_enterprise_simulation_assets.sql:/docker-entrypoint-initdb.d/14_sim_assets.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U scm -d scm"]
       interval: 10s

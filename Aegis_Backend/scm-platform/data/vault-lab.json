@@ -6,5 +6,13 @@
   "lab-win-01": {
     "username": "Administrator",
     "secret": "ChangeMeLab!"
+  },
+  "target-web-01": {
+    "username": "scan",
+    "secret": "ChangeMeLab!"
+  },
+  "target-db-01": {
+    "username": "scan",
+    "secret": "ChangeMeLab!"
   }
 }
