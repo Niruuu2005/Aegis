@@ -104,6 +104,27 @@ async function executeRemediation({ asset, control, actor, dryRun = false }) {
           command: control.remediation
         });
 
+        if (sshRes.code !== 0 && control.rollback) {
+          // Automatic Rollback Execution
+          const rollbackRes = await executeSshCommand({
+            host: asset.ip_address || asset.hostname,
+            port: parseInt(process.env.LAB_LINUX_SSH_PORT || '22', 10),
+            username: cred.username || 'root',
+            password: cred.secret,
+            command: control.rollback
+          });
+
+          return {
+            success: false,
+            rolled_back: rollbackRes.code === 0,
+            control_code: control.control_code,
+            message: `Remediation failed (code ${sshRes.code}); automated rollback executed.`,
+            artifacts,
+            execution_log: `[REMEDIATION ERROR] Code ${sshRes.code}: ${sshRes.stderr || sshRes.stdout}\n[AUTO-ROLLBACK TRIGGERED] ${control.rollback} (Exit: ${rollbackRes.code})`,
+            duration_ms: Date.now() - startTime
+          };
+        }
+
         return {
           success: sshRes.code === 0,
           control_code: control.control_code,

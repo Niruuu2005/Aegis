@@ -20,7 +20,7 @@ const { createTicket } = require('../../../packages/integrations/tickets');
 const { emit: emitSiem } = require('../../../packages/integrations/siem');
 const { withIdempotency } = require('./idempotency');
 const { generateRemediationArtifacts, executeRemediation } = require('../../../packages/scanner-plugins/remediation');
-const { calculateSystemDrift, calculateAssetDrift } = require('./drift');
+const { calculateSystemDrift, calculateAssetDrift, ingestDriftEvent } = require('./drift');
 const { calculateComplianceMatrix } = require('./compliance-frameworks');
 
 const PRIVILEGED_ROLES = new Set(['Security Admin', 'Risk Approver', 'Platform Admin']);
@@ -964,6 +964,22 @@ function createApp(options = {}) {
           return;
         }
         success(res, requestId, driftData);
+        return;
+      }
+
+      // --- ARCON SCM: Real-Time Drift Event Telemetry Webhook ---
+      if (url.pathname === '/api/v1/drift/telemetry' && req.method === 'POST') {
+        const body = await readJson(req);
+        try {
+          const result = await ingestDriftEvent(db, store, body, requestAuditContext(req, requestId));
+          success(res, requestId, result, 201);
+        } catch (err) {
+          if (err.code === 'NOT_FOUND') {
+            error(res, requestId, 404, 'NOT_FOUND', err.message);
+          } else {
+            error(res, requestId, 400, 'BAD_REQUEST', err.message);
+          }
+        }
         return;
       }
 

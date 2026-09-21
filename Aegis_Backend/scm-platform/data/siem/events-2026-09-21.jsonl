@@ -42,3 +42,13 @@
 {"severity":"high","event_type":"test.integration","emitted_at":"2026-09-21T05:46:39.536Z"}
 {"event_type":"exception.approve","exception_id":"658f00c1-b651-4405-8657-e6a85d7552a2","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T05:47:07.335Z"}
 {"event_type":"exception.revoke","exception_id":"658f00c1-b651-4405-8657-e6a85d7552a2","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T05:47:07.362Z"}
+{"event_type":"exception.approve","exception_id":"b6914a4d-0a1f-4e12-8c1f-d674f513db16","finding_id":"2ad96ff6-3935-4ad2-aadf-63935ee317f8","actor":"risk.approver","emitted_at":"2026-09-21T06:53:39.872Z"}
+{"event_type":"finding.create","severity":"critical","finding_id":"test","emitted_at":"2026-09-21T06:53:50.854Z"}
+{"asset_id":"c7b99292-909c-4f68-b338-328ae06e6338","hostname":"linux-bad-01","severity":"critical","event_type":"finding.create","finding_id":"2ad96ff6-3935-4ad2-aadf-63935ee317f8","emitted_at":"2026-09-21T06:53:51.080Z"}
+{"severity":"high","event_type":"test.integration","emitted_at":"2026-09-21T06:53:51.089Z"}
+{"event_type":"exception.approve","exception_id":"39154d3a-0740-4503-941c-ec2ee1ad2ab1","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T06:54:11.101Z"}
+{"event_type":"exception.revoke","exception_id":"39154d3a-0740-4503-941c-ec2ee1ad2ab1","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T06:54:11.116Z"}
+{"event_type":"drift.realtime_detected","severity":"critical","hostname":"target-web-01","asset_id":"asset-123","path":"/etc/ssh/sshd_config","actor":"admin","reopened_findings_count":1,"scan_job_id":"job-drift-1","details":{"hostname":"target-web-01","path":"/etc/ssh/sshd_config","event_type":"CONFIG_FILE_MODIFIED","actor":"admin"},"emitted_at":"2026-09-21T07:00:44.920Z"}
+{"event_type":"drift.realtime_detected","severity":"critical","hostname":"target-web-01","asset_id":"asset-123","path":"/etc/ssh/sshd_config","actor":"admin","reopened_findings_count":1,"scan_job_id":"job-drift-1","details":{"hostname":"target-web-01","path":"/etc/ssh/sshd_config","event_type":"CONFIG_FILE_MODIFIED","actor":"admin"},"emitted_at":"2026-09-21T07:00:53.840Z"}
+{"event_type":"exception.approve","exception_id":"2853781c-bd82-4b7a-b85b-8464e427faae","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T07:05:56.031Z"}
+{"event_type":"exception.revoke","exception_id":"2853781c-bd82-4b7a-b85b-8464e427faae","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-21T07:05:56.048Z"}

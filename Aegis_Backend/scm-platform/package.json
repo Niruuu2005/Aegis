@@ -11,6 +11,8 @@
     "test": "node -r ./scripts/load-env.js --test --test-concurrency=1 tests/unit/*.test.js tests/integration/*.test.js",
     "validate": "node -r ./scripts/load-env.js scripts/validate-foundation.mjs",
     "demo:loop": "node -r ./scripts/load-env.js scripts/demo-loop.mjs",
+    "benchmarks:import": "node -r ./scripts/load-env.js scripts/import-benchmarks.js",
+    "drift:simulate": "node -r ./scripts/load-env.js scripts/simulate-drift.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "prepare": "husky install"
