@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-pressed: var(--pressed);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-on-accent: var(--on-accent);
+  --color-critical: var(--critical);
+  --color-critical-bg: var(--critical-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-neutral-status: var(--neutral-status);
+}
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg:            #0E0E0C;  /* page */
+  --surface:       #151513;  /* tables, panels, sidebar */
+  --raised:        #1C1C19;  /* inputs, selects, row hover, menus */
+  --pressed:       #242420;  /* active/pressed */
+  --line:          #2A2A26;  /* hairline borders */
+  --line-strong:   #3A3A34;  /* input borders, focused dividers */
+  --fg:            #ECE9E1;  /* primary text */
+  --muted:         #8F8B80;  /* secondary text */
+  --faint:         #5F5C53;  /* placeholders, disabled */
+  --accent:        #D9A441;
+  --accent-hover:  #E5B457;
+  --accent-subtle: rgba(217,164,65,0.12);
+  --on-accent:     #1A1305;
+  --critical:      #D4503A;
+  --warning:       #D07A2D;
+  --ok:            #4E9A6B;
+  --neutral-status:#8F8B80;
+  --overlay-bg:    rgba(0, 0, 0, 0.5);
+
+  font-family: 'Geist', 'Inter Tight', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg:            #F4F1EA;
+  --surface:       #FBFAF6;
+  --raised:        #F0EDE4;
+  --pressed:       #E7E3D8;
+  --line:          #DAD6CA;
+  --line-strong:   #C4BFB0;
+  --fg:            #1A1915;
+  --muted:         #6B6A5F;
+  --faint:         #9A978A;
+  --accent:        #B3760F;
+  --accent-hover:  #9A650B;
+  --accent-subtle: rgba(179,118,15,0.12);
+  --on-accent:     #FFFFFF;
+  --critical:      #B8412C;
+  --warning:       #B4601A;
+  --ok:            #2F7D52;
+  --neutral-status:#6B6A5F;
+  --overlay-bg:    rgba(26, 25, 21, 0.35);
+
+  font-family: 'Geist', 'Inter Tight', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Tinted status backgrounds, derived from the status color so both themes always match */
+:root {
+  --critical-bg: color-mix(in srgb, var(--critical) 14%, transparent);
+  --warning-bg:  color-mix(in srgb, var(--warning) 14%, transparent);
+  --ok-bg:       color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-feature-settings: "tnum" 1;
+  }
+
+  ::selection {
+    background-color: var(--accent-subtle);
+    color: var(--fg);
+  }
+}
+
+/* Scrollbars: 8px thin, thumb = --line-strong, track = transparent */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Focus ring on everything: 1px --accent outline, 2px offset */
+*:focus-visible {
+  outline: 1px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Transitions: 120ms */
+button, a, input, select, textarea {
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+/* Strict elimination of shadows and glassmorphism across entire app */
+*, ::before, ::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Cap border radius at 4px max */
+.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg {
+  border-radius: 4px !important;
+}
+
+/* Safe fallback token mappings for legacy utility classes */
+.bg-slate-950, .dark .bg-slate-950, .bg-slate-900, .dark .bg-slate-900, .bg-slate-900\/95 {
+  background-color: var(--surface) !important;
+}
+
+.bg-slate-800, .dark .bg-slate-800, .bg-slate-800\/60, .dark .bg-slate-800\/60, .bg-slate-800\/80, .dark .bg-slate-800\/80, .bg-slate-800\/40, .dark .bg-slate-800\/40, .bg-slate-100, .dark .bg-slate-100, .bg-slate-50, .dark .bg-slate-50 {
+  background-color: var(--raised) !important;
+}
+
+.border-slate-800, .dark .border-slate-800, .border-slate-700, .dark .border-slate-700, .border-slate-800\/80, .dark .border-slate-800\/80, .border-slate-200, .dark .border-slate-200, .border-slate-300, .dark .border-slate-300, .border-slate-100, .dark .border-slate-100 {
+  border-color: var(--line) !important;
+}
+
+.text-slate-100, .dark .text-slate-100, .text-slate-200, .dark .text-slate-200, .text-slate-900, .dark .text-slate-900, .text-slate-800, .dark .text-slate-800, .text-slate-700, .dark .text-slate-700, .text-slate-600, .dark .text-slate-600 {
+  color: var(--fg) !important;
+}
+
+.text-slate-400, .dark .text-slate-400, .text-slate-500, .dark .text-slate-500 {
+  color: var(--muted) !important;
+}
+
+.bg-indigo-600, .hover\:bg-indigo-500:hover, .bg-indigo-500, .bg-indigo-700, .bg-indigo-600\/90 {
+  background-color: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+
+.bg-indigo-600:hover, .hover\:bg-indigo-600:hover {
+  background-color: var(--accent-hover) !important;
+  color: var(--on-accent) !important;
+}
+
+.text-indigo-600, .text-indigo-500, .text-indigo-400, .dark .text-indigo-400, .text-indigo-300, .dark .text-indigo-300 {
+  color: var(--accent) !important;
+}
+
+.border-indigo-500, .dark .border-indigo-500, .border-indigo-600, .border-indigo-400 {
+  border-color: var(--accent) !important;
+}
+
+.bg-indigo-50, .dark .bg-indigo-950, .bg-indigo-50\/40, .dark .bg-indigo-950\/30, .bg-indigo-500\/10 {
+  background-color: var(--accent-subtle) !important;
+}
+
+/* Status overrides */
+.text-rose-500, .text-rose-600, .dark .text-rose-400, .text-red-500, .text-red-600 {
+  color: var(--critical) !important;
+}
+.bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600 {
+  background-color: var(--critical) !important;
+}
+.bg-rose-100, .bg-rose-50, .bg-rose-950\/60, .bg-rose-500\/10, .bg-rose-950\/30 {
+  background-color: var(--critical-bg) !important;
+}
+.border-rose-500, .border-rose-200, .border-rose-800 {
+  border-color: var(--critical) !important;
+}
+
+.text-amber-500, .text-amber-600, .dark .text-amber-400, .text-yellow-500, .text-yellow-600 {
+  color: var(--warning) !important;
+}
+.bg-amber-500, .bg-amber-600, .bg-yellow-500 {
+  background-color: var(--warning) !important;
+}
+.bg-amber-100, .bg-amber-50, .bg-amber-950\/60, .bg-amber-500\/10, .bg-amber-950\/30 {
+  background-color: var(--warning-bg) !important;
+}
+.border-amber-500, .border-amber-200, .border-amber-800 {
+  border-color: var(--warning) !important;
+}
+
+.text-emerald-500, .text-emerald-600, .dark .text-emerald-400, .text-green-500, .text-green-600 {
+  color: var(--ok) !important;
+}
+.bg-emerald-500, .bg-emerald-600, .bg-green-500 {
+  background-color: var(--ok) !important;
+}
+.bg-emerald-100, .bg-emerald-50, .bg-emerald-950\/60, .bg-emerald-500\/10, .bg-emerald-950\/30 {
+  background-color: var(--ok-bg) !important;
+}
+.border-emerald-500, .border-emerald-200, .border-emerald-800 {
+  border-color: var(--ok) !important;
+}

@@ -1,0 +1,6 @@
+{"event_type":"exception.approve","exception_id":"1185f348-58b9-4d85-aa71-c624e306c511","finding_id":"9b505a5e-2b64-4fea-a7b4-e03fcae1cf76","actor":"risk.approver","emitted_at":"2026-09-10T18:09:40.165Z"}
+{"event_type":"finding.create","severity":"critical","finding_id":"test","emitted_at":"2026-09-10T18:09:51.131Z"}
+{"asset_id":"1ea51326-5f7d-48b0-b3b0-d55fc83d8984","hostname":"linux-bad-01","severity":"critical","event_type":"finding.create","finding_id":"9b505a5e-2b64-4fea-a7b4-e03fcae1cf76","emitted_at":"2026-09-10T18:09:51.276Z"}
+{"severity":"high","event_type":"test.integration","emitted_at":"2026-09-10T18:09:51.296Z"}
+{"event_type":"exception.approve","exception_id":"816635a1-9c8a-4dc8-8c0c-52c1f94c6b68","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-10T18:10:10.599Z"}
+{"event_type":"exception.revoke","exception_id":"816635a1-9c8a-4dc8-8c0c-52c1f94c6b68","finding_id":"99999999-9999-9999-9999-999999999999","actor":"risk.approver","emitted_at":"2026-09-10T18:10:10.611Z"}

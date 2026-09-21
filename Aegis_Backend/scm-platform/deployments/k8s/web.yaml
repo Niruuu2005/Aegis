@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scm-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: scm-web
+  template:
+    metadata:
+      labels:
+        app: scm-web
+    spec:
+      containers:
+      - name: web
+        image: docker.io/library/docker-web:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 2
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scm-web
+spec:
+  selector:
+    app: scm-web
+  ports:
+  - port: 80
+    targetPort: 80

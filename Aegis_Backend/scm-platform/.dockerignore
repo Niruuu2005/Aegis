@@ -1,0 +1,6 @@
+.git
+node_modules
+npm-debug.log
+data
+*.zip
+arcon_scm_docs

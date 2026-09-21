@@ -1,0 +1,6 @@
+{
+  "name": "AEGIS - Security Configuration Management",
+  "description": "Enterprise Security Configuration Management (SCM) platform for continuous posture monitoring, policy compliance, automated scans, finding remediation, and audit tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

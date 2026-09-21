@@ -1,0 +1,10 @@
+{
+  "lab-linux-01": {
+    "username": "scan",
+    "secret": "ChangeMeLab!"
+  },
+  "lab-win-01": {
+    "username": "Administrator",
+    "secret": "ChangeMeLab!"
+  }
+}

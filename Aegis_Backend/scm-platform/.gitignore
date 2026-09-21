@@ -1,0 +1,10 @@
+# Local secrets / machine-specific overrides (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Runtime artifacts
+data/reports/*.csv
+data/siem-test/
+node_modules/
+*.log
