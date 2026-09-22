@@ -1,0 +1,66 @@
+# ==============================================================================
+# Aegis SCM - PostgreSQL High Availability with Streaming Read Replica
+# ==============================================================================
+# Architecture:
+#   - Primary PostgreSQL (Write/Master) with WAL archiving and replication slot
+#   - Read Replica PostgreSQL (Hot Standby) automatically synced via pg_basebackup
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  postgres-primary:
+    image: postgres:16-alpine
+    container_name: aegis-pg-primary
+    environment:
+      POSTGRES_USER: scm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: scm
+      POSTGRES_REPLICATION_USER: replicator
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:?POSTGRES_REPLICATION_PASSWORD must be set}
+    command: |
+      postgres
+        -c wal_level=replica
+        -c max_wal_senders=5
+        -c wal_keep_size=64
+        -c hot_standby=on
+    volumes:
+      - scm_pg_primary_data:/var/lib/postgresql/data
+      - ../database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scm -d scm"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - scm_db_net
+
+  postgres-replica:
+    image: postgres:16-alpine
+    container_name: aegis-pg-replica
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      PGPASSWORD: ${POSTGRES_REPLICATION_PASSWORD:?POSTGRES_REPLICATION_PASSWORD must be set}
+    command: |
+      sh -c "
+        until pg_basebackup -h postgres-primary -p 5432 -U replicator -D /var/lib/postgresql/data -Fp -Xs -P -R; do
+          echo 'Waiting for primary database to become ready for replication...';
+          sleep 2;
+        done;
+        postgres;
+      "
+    volumes:
+      - scm_pg_replica_data:/var/lib/postgresql/data
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - scm_db_net
+
+volumes:
+  scm_pg_primary_data:
+  scm_pg_replica_data:
+
+networks:
+  scm_db_net:
+    driver: bridge
