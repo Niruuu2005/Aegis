@@ -87,8 +87,11 @@ async function handleAgentReport(db, store, body, context = {}) {
   let version = null;
   if (policy_version_id) {
     const vRes = await db.query(
-      'SELECT pv.*, p.id AS policy_id FROM policy_versions pv JOIN policies p ON p.id = pv.policy_id WHERE pv.id = $1',
-      [policy_version_id]
+      `SELECT pv.*, p.id AS policy_id FROM policy_versions pv
+       JOIN policies p ON p.id = pv.policy_id
+       WHERE pv.id = $1 AND pv.status = 'published'
+         AND (p.technology_type IS NULL OR p.technology_type = $2)`,
+      [policy_version_id, asset.technology_type]
     );
     version = vRes.rows[0];
   } else if (policy_name) {
@@ -102,8 +105,7 @@ async function handleAgentReport(db, store, body, context = {}) {
     version = vRes.rows[0];
   }
 
-  if (!version) {
-    // Pick first published policy matching asset technology
+  if (!version && !policy_version_id && !policy_name) {
     const vRes = await db.query(
       `SELECT pv.*, p.id AS policy_id FROM policy_versions pv
        JOIN policies p ON p.id = pv.policy_id
@@ -115,18 +117,7 @@ async function handleAgentReport(db, store, body, context = {}) {
   }
 
   if (!version) {
-    // Fallback to any published policy
-    const vRes = await db.query(
-      `SELECT pv.*, p.id AS policy_id FROM policy_versions pv
-       JOIN policies p ON p.id = pv.policy_id
-       WHERE pv.status = 'published'
-       ORDER BY pv.created_at DESC LIMIT 1`
-    );
-    version = vRes.rows[0];
-  }
-
-  if (!version) {
-    const err = new Error('No published policy version found to evaluate agent report');
+    const err = new Error('No eligible published policy version found for this asset and report');
     err.code = 'NOT_FOUND';
     throw err;
   }
@@ -155,24 +146,22 @@ async function handleAgentReport(db, store, body, context = {}) {
 
   for (const item of results) {
     const code = item.control_code;
-    if (!code) continue;
+    if (!code) {
+      const err = new Error('every agent result must include control_code');
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
 
     // Find control
     const ctrlRes = await db.query(
       `SELECT * FROM controls WHERE policy_version_id = $1 AND control_code = $2`,
       [version.id, code]
     );
-    let control = ctrlRes.rows[0];
-    if (!control) {
-      // Find control across any version
-      const anyCtrl = await db.query(
-        `SELECT * FROM controls WHERE control_code = $1 LIMIT 1`,
-        [code]
-      );
-      control = anyCtrl.rows[0];
-    }
-    if (!control) {
-      continue;
+    const control = ctrlRes.rows[0];
+    if (!control || control.enabled === false) {
+      const err = new Error(`control ${code} is not enabled in policy version ${version.id}`);
+      err.code = 'VALIDATION_ERROR';
+      throw err;
     }
 
     const state = (item.result || 'fail').toLowerCase() === 'pass' ? 'pass' : 'fail';
@@ -226,10 +215,13 @@ async function handleAgentReport(db, store, body, context = {}) {
 
       if (active.rows[0]) {
         const finding = active.rows[0];
+        const nextStatus = finding.status === 'fixed_pending_validation' ? 'reopened' : finding.status;
         await db.query(
           `UPDATE findings SET repeat_count = repeat_count + 1, last_detected_at = now(),
-           latest_scan_result_id = $1, updated_at = now() WHERE id = $2`,
-          [resultId, finding.id]
+           latest_scan_result_id = $1, status = $2,
+           closed_at = CASE WHEN $2 = 'reopened' THEN NULL ELSE closed_at END,
+           updated_at = now() WHERE id = $3`,
+          [resultId, nextStatus, finding.id]
         );
       } else {
         await db.query(
@@ -256,7 +248,8 @@ async function handleAgentReport(db, store, body, context = {}) {
       const pending = await db.query(
         `SELECT id FROM findings
          WHERE asset_id = $1 AND control_id = $2 AND policy_version_id = $3
-           AND status IN ('fixed_pending_validation', 'reopened')
+           AND status IN ('open', 'assigned', 'in_progress', 'exception_approved',
+                          'fixed_pending_validation', 'reopened')
          LIMIT 1`,
         [asset.id, control.id, version.id]
       );

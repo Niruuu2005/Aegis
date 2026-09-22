@@ -1,13 +1,15 @@
 # AEGIS Documentation Index
 
-Welcome to the comprehensive documentation suite for **AEGIS**, the open-source enterprise clone of **ARCON SCM**.
+Welcome to the documentation suite for **AEGIS**, an open-source Security Configuration Management platform.
+
+The current execution baseline is the **[Functional Parity Implementation Plan](plans/arcon-functional-parity/README.md)**, with [requirements traceability](plans/arcon-functional-parity/requirements.md) and [acceptance/release gates](plans/arcon-functional-parity/acceptance.md). Full ARCON parity and production readiness remain unverified; older comparison and progress documents are historical claims, not qualification evidence.
 
 ---
 
 ## 📚 Documentation Navigation
 
 ### 1. Architectural & Strategic Overviews
-- **[Comparative Analysis: AEGIS vs. ARCON SCM](arcon_scm_vs_aegis_comparative_analysis.md)**: In-depth comparison of similarities, initial deficiencies, and the architectural upgrades that established clone parity with ARCON SCM.
+- **[Comparative Analysis: AEGIS vs. ARCON SCM](arcon_scm_vs_aegis_comparative_analysis.md)**: Historical comparison; its parity claims are superseded by the current implementation plan and require evidence-based qualification.
 - **[ARCON Overview & ARCON SCM Deep Dive](arcon_overview_and_scm_details.md)**: Profile of ARCON as an enterprise cybersecurity provider and detailed technical anatomy of the ARCON SCM tool.
 - **[AEGIS Implementation Progress](aegis_implementation_progress.md)**: Chronological progress report documenting repository setup, test hardening, feature development, and browser verification.
 

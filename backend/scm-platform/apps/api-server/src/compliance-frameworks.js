@@ -35,7 +35,7 @@ async function calculateComplianceMatrix(db) {
         failed_controls: 0,
         critical_failures: 0,
         high_failures: 0,
-        compliance_percentage: 100,
+        compliance_percentage: null,
         controls: []
       };
     }
@@ -69,7 +69,7 @@ async function calculateComplianceMatrix(db) {
     const fw = frameworks[key];
     fw.compliance_percentage = fw.total_controls > 0
       ? Math.round((fw.passed_controls / fw.total_controls) * 100)
-      : 100;
+      : null;
   }
 
   // Ensure standard frameworks exist even if empty
@@ -84,7 +84,7 @@ async function calculateComplianceMatrix(db) {
         failed_controls: 0,
         critical_failures: 0,
         high_failures: 0,
-        compliance_percentage: 100,
+        compliance_percentage: null,
         controls: []
       };
     }

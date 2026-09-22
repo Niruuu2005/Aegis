@@ -937,7 +937,7 @@ function createApp(options = {}) {
           dryRun: !!body.dry_run
         });
 
-        if (!body.dry_run && executionResult.success) {
+        if (!body.dry_run && executionResult.success && !executionResult.simulated) {
           await store.updateFinding(finding.id, {
             status: 'fixed_pending_validation'
           }, actor || LOCAL_ACTOR, requestAuditContext(req, requestId));
@@ -976,7 +976,7 @@ function createApp(options = {}) {
             control: ctrl.rows[0] || {},
             actor: actor || LOCAL_ACTOR
           });
-          if (execRes.success) {
+          if (execRes.success && !execRes.simulated) {
             await store.updateFinding(finding.id, { status: 'fixed_pending_validation' }, actor || LOCAL_ACTOR, requestAuditContext(req, requestId));
           }
           results.push({ finding_id: fid, ...execRes });

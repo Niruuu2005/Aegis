@@ -98,7 +98,7 @@ async function upsertFinding(client, { asset, control, policyId, policyVersionId
     const finding = active.rows[0];
     if (finding.status === 'fixed_pending_validation') {
       await client.query(
-        `UPDATE findings SET status = 'closed', closed_at = now(), latest_scan_result_id = $1,
+        `UPDATE findings SET status = 'reopened', closed_at = NULL, latest_scan_result_id = $1,
          last_detected_at = now(), updated_at = now() WHERE id = $2`,
         [resultId, finding.id]
       );
@@ -331,7 +331,8 @@ async function processNextJob() {
             const pending = await client.query(
               `SELECT id FROM findings
                WHERE asset_id = $1 AND control_id = $2 AND policy_version_id = $3
-                 AND status = 'fixed_pending_validation' LIMIT 1`,
+                 AND status IN ('open', 'assigned', 'in_progress', 'exception_approved',
+                                'fixed_pending_validation', 'reopened') LIMIT 1`,
               [asset.id, control.id, job.policy_version_id]
             );
             if (pending.rows[0]) {
