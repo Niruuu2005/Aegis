@@ -33,7 +33,8 @@ services:
       SMTP_PORT: "1025"
       SMTP_FROM: aegis@local.dev
     ports:
-      - "8080:8080"
+      # 8080 may be used by another local stack; expose AEGIS directly on 8081.
+      - "8081:8080"
     volumes:
       - scm_report_data:/data/reports
       - scm_siem_data:/data/siem

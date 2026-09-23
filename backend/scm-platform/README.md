@@ -48,8 +48,8 @@ docker compose -f deployments/docker/compose.yaml up --build
 Default stack uses **`SCANNER_MODE=fixture`**. Migrations 0001–0009 mount into Postgres init. **Fresh volume required** if the DB was created before newer migrations.
 
 - UI: http://localhost
-- API: http://localhost:8080
-- Metrics: http://localhost:8080/metrics
+- API: http://localhost:8081
+- Metrics: http://localhost:8081/metrics
 - MailHog: http://localhost:8025
 - Postgres (host): `localhost:5433` (`scm` / `scm` / `scm`)
 
@@ -115,7 +115,7 @@ cd apps/web-ui && npm install && npm run dev
 
 `npm` scripts load `.env` via `scripts/load-env.js` (does not override vars already set in the shell / CI).
 
-Vite proxies `/api` → `http://localhost:8080`.
+The Compose web UI proxies `/api` to the internal `api:8080` service. Direct host API access is available at `http://localhost:8081`.
 
 ## What works
 

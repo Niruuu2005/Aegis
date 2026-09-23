@@ -1,13 +1,13 @@
-# AEGIS — Enterprise Security Configuration Management (SCM)
+# AEGIS — Security Configuration Management (SCM)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Backend Tests](https://img.shields.io/badge/Backend%20Tests-58%2F58%20Passed-emerald.svg)](docs/backend/operations_and_testing.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict%20Mode-blue.svg)](Aegis_Frontend/)
 [![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green.svg)](Aegis_Backend/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-v16-blue.svg)](deployments/database/)
-[![ARCON SCM Clone](https://img.shields.io/badge/Parity-ARCON%20SCM%20Clone-indigo.svg)](docs/arcon_scm_vs_aegis_comparative_analysis.md)
+[![Parity status](https://img.shields.io/badge/Parity-scoped%20and%20under%20qualification-indigo.svg)](docs/industry-brief/README.md)
 
-**AEGIS** is an open-source, enterprise-grade **Security Configuration Management (SCM)** platform engineered as a complete functional and architectural clone of commercial **ARCON SCM**.
+**AEGIS** is an open-source **Security Configuration Management (SCM)** platform modeled on publicly documented enterprise SCM capabilities. It is independently engineered; it is not a source clone or a claim of commercial ARCON SCM equivalence.
 
 AEGIS continuously assesses enterprise infrastructure against approved security baselines, detects real-time configuration drift, automatically dispatches push-remediation playbooks (Ansible / Shell / PowerShell), and provides multi-framework regulatory crosswalks across **CIS Controls**, **NIST SP 800-53**, **PCI-DSS**, and **ISO/IEC 27001**.
 

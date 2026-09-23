@@ -248,7 +248,7 @@ export default function Reports() {
                             {downloadLoading[report.id] ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <><Download className="h-4 w-4 mr-1" /> Download</>}
+                              <><Download className="h-4 w-4 mr-1" /> Download</>
                             )}
                           </button>
                         )}

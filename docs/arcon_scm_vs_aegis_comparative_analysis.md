@@ -1,13 +1,17 @@
 # Comparative Analysis: AEGIS SCM vs. ARCON SCM
 
-This document provides a brutal, feature-by-feature comparative analysis between **AEGIS** and commercial **ARCON SCM**, documenting their foundational similarities, initial deficiencies, the engineering milestones that resolved them, and the resulting architectural parity.
+This document provides a historical, feature-by-feature comparison between **AEGIS** and commercial **ARCON SCM**.
+
+> **Historical document notice — not a qualification statement**
+>
+> This comparison predates the evidence-based parity plan and contains claims that are not supported by the current acceptance gates. Do not use it to claim that AEGIS is an ARCON SCM clone, commercially equivalent, certified, or production-qualified. Use the [Industry Brief](industry-brief/README.md) and the [functional parity acceptance catalog](plans/arcon-functional-parity/acceptance.md) for current positioning.
 
 ---
 
 ## 1. Executive Summary
 
 - **ARCON SCM** is an established commercial enterprise platform for Security Configuration Management, automated server hardening, continuous drift detection, and compliance crosswalks.
-- **AEGIS** is an open, modern Security Configuration Management platform built with React 18, Node.js, and PostgreSQL. Following the recent architectural upgrade, **Aegis is an operational clone of ARCON SCM**, implementing all four of its defining commercial pillars.
+- **AEGIS** is an open, modern Security Configuration Management platform built with React 18, Node.js, and PostgreSQL. It implements selected SCM workflow categories, but complete ARCON functional and production parity remains unverified.
 
 ---
 
@@ -78,13 +82,8 @@ While AEGIS achieves complete functional clone parity for standard enterprise de
 
 ---
 
-## 6. Final Verdict
+## 6. Current qualified verdict
 
-With the addition of:
-1. **Production CIS Benchmark Libraries**
-2. **Automated Push Remediation with Ansible & Shell Playbooks**
-3. **Continuous Configuration Drift & Baseline Diffing**
-4. **Multi-Framework Compliance Matrix (CIS, NIST, PCI-DSS, ISO 27001)**
+The presence of similar modules or workflow names is not sufficient to establish parity. The current defensible statement is:
 
-The statement is fully verified and true:
-> **"Aegis is the clone of ARCON SCM"**
+> **AEGIS is an independently engineered SCM platform with selected, test-covered functional similarity to publicly documented ARCON SCM capabilities. It is not an ARCON SCM clone, and complete functional or production parity requires the frozen reference matrix and acceptance evidence described in the current parity plan.**

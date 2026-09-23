@@ -4,6 +4,8 @@ Welcome to the documentation suite for **AEGIS**, an open-source Security Config
 
 The current execution baseline is the **[Functional Parity Implementation Plan](plans/arcon-functional-parity/README.md)**, with [requirements traceability](plans/arcon-functional-parity/requirements.md) and [acceptance/release gates](plans/arcon-functional-parity/acceptance.md). Full ARCON parity and production readiness remain unverified; older comparison and progress documents are historical claims, not qualification evidence.
 
+For an industry-facing explanation, use the **[AEGIS and ARCON SCM Industry Brief](industry-brief/README.md)**. It includes a capability comparison, a scoped parity roadmap, and presentation-ready architecture diagrams.
+
 ---
 
 ## 📚 Documentation Navigation
