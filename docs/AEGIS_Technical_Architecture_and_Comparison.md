@@ -93,34 +93,9 @@ The following diagram and mapping matrix illustrate the structural correspondenc
 
 The AEGIS datastore utilizes **PostgreSQL 16** with strict foreign key constraints, unique indexing, and transactional isolation. The schema is organized into 16 core relational entities:
 
-### Entity Relationship Model (Mermaid Diagram)
+### Entity Relationship Model (PostgreSQL 16 Schema)
 
-```mermaid
-erDiagram
-    POLICIES ||--o{ POLICY_VERSIONS : "versions"
-    POLICY_VERSIONS ||--o{ CONTROLS : "contains"
-    CONTROLS ||--o{ FRAMEWORK_MAPPINGS : "crosswalks"
-    
-    ASSETS ||--o{ ASSET_GROUP_MEMBERSHIPS : "grouped in"
-    ASSET_GROUPS ||--o{ ASSET_GROUP_MEMBERSHIPS : "contains"
-    
-    ASSETS ||--o{ SCAN_JOBS : "targets"
-    POLICY_VERSIONS ||--o{ SCAN_JOBS : "evaluates with"
-    SCAN_JOBS ||--o{ SCAN_RESULTS : "yields"
-    CONTROLS ||--o{ SCAN_RESULTS : "evaluated in"
-    
-    ASSETS ||--o{ FINDINGS : "observed on"
-    CONTROLS ||--o{ FINDINGS : "violates"
-    SCAN_RESULTS ||--o{ FINDINGS : "detects"
-    
-    FINDINGS ||--o{ EXCEPTION_REQUESTS : "waived by"
-    EXCEPTION_REQUESTS ||--o{ EXCEPTION_APPROVALS : "adjudicated by"
-    
-    ASSETS ||--o{ BASELINE_SNAPSHOTS : "anchored to"
-    ASSETS ||--o{ DRIFT_EVENTS : "experiences"
-    
-    USERS ||--o{ AUDIT_EVENTS : "initiates"
-```
+![AEGIS Entity Relationship Model](diagrams/aegis-erd-schema-model.jpg)
 
 ### Relational Table Dictionary
 

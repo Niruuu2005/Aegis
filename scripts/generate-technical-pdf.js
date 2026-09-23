@@ -24,10 +24,12 @@ let markdown = fs.readFileSync(MD_FILE, 'utf-8');
 const arconJpgPath = path.join(DOCS_DIR, 'diagrams', 'arcon-scm-architecture.jpg');
 const aegisJpgPath = path.join(DOCS_DIR, 'diagrams', 'aegis-scm-architecture.jpg');
 const compJpgPath = path.join(DOCS_DIR, 'diagrams', 'architectural-comparison.jpg');
+const erdJpgPath = path.join(DOCS_DIR, 'diagrams', 'aegis-erd-schema-model.jpg');
 
 const arconBase64 = fs.existsSync(arconJpgPath) ? fs.readFileSync(arconJpgPath).toString('base64') : '';
 const aegisBase64 = fs.existsSync(aegisJpgPath) ? fs.readFileSync(aegisJpgPath).toString('base64') : '';
 const compBase64 = fs.existsSync(compJpgPath) ? fs.readFileSync(compJpgPath).toString('base64') : '';
+const erdBase64 = fs.existsSync(erdJpgPath) ? fs.readFileSync(erdJpgPath).toString('base64') : '';
 
 // Replace markdown image references with high-res base64 image containers
 if (aegisBase64) {
@@ -52,6 +54,13 @@ if (compBase64) {
   markdown = markdown.replace(
     /!\[Architectural Comparison: ARCON SCM vs\. AEGIS SCM\]\(diagrams\/architectural-comparison\.jpg\)/g,
     `<div class="arch-img-container"><img src="data:image/jpeg;base64,${compBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 1.3:</strong> Architectural Layer Comparison — Commercial ARCON SCM vs. AEGIS SCM</div></div>`
+  );
+}
+
+if (erdBase64) {
+  markdown = markdown.replace(
+    /!\[AEGIS Entity Relationship Model\]\(diagrams\/aegis-erd-schema-model\.jpg\)/g,
+    `<div class="arch-img-container"><img src="data:image/jpeg;base64,${erdBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 2.1:</strong> AEGIS PostgreSQL 16 Relational Entity Relationship Diagram (ERD)</div></div>`
   );
 }
 
