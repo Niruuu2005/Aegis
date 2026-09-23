@@ -302,13 +302,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-[var(--overlay-bg)] transition-opacity"
+        className="fixed inset-0 bg-[var(--overlay-bg)] backdrop-blur-xs transition-opacity"
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-xl rounded-[4px] bg-raised border border-line overflow-hidden flex flex-col max-h-[80vh] z-10 animate-in fade-in duration-100">
+      <div className="relative w-full max-w-xl rounded-xl bg-surface-elevated border border-line-strong shadow-2xl overflow-hidden flex flex-col max-h-[80vh] z-10 animate-in fade-in duration-150">
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3 border-b border-line gap-3 bg-raised">
+        <div className="flex items-center px-4 py-3.5 border-b border-line gap-3 bg-surface-elevated">
           <Search className="w-4 h-4 text-accent shrink-0" />
           <input
             ref={inputRef}

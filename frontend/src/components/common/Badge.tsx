@@ -120,15 +120,15 @@ export const Badge: React.FC<{
   className?: string;
 }> = ({ children, variant = 'info', className = '' }) => {
   let color = 'bg-raised text-muted border-line';
-  if (variant === 'critical') color = 'bg-critical/10 text-critical border-critical/30';
-  else if (variant === 'high' || variant === 'warning') color = 'bg-warning/10 text-warning border-warning/30';
-  else if (variant === 'medium') color = 'bg-accent/10 text-accent border-accent/30';
+  if (variant === 'critical') color = 'bg-critical-bg text-critical border-critical/25';
+  else if (variant === 'high' || variant === 'warning') color = 'bg-warning-bg text-warning border-warning/25';
+  else if (variant === 'medium') color = 'bg-accent-subtle text-accent border-accent/25';
   else if (variant === 'low' || variant === 'info') color = 'bg-raised text-muted border-line';
-  else if (variant === 'success' || variant === 'ok') color = 'bg-ok/10 text-ok border-ok/30';
+  else if (variant === 'success' || variant === 'ok') color = 'bg-ok-bg text-ok border-ok/25';
 
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono uppercase tracking-wider border ${color} ${className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider border font-medium ${color} ${className}`}
     >
       {children}
     </span>

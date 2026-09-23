@@ -3,6 +3,7 @@
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
   --color-raised: var(--raised);
   --color-pressed: var(--pressed);
   --color-line: var(--line);
@@ -23,65 +24,80 @@
   --color-neutral-status: var(--neutral-status);
 }
 
-:root, [data-theme="dark"] {
+/* ==========================================================================
+   THEME DESIGN TOKENS
+   - Dark mode: Deep obsidian / cybersecurity operations console palette
+   - Light mode: Crisp, ultra-clean, high-contrast cloud SaaS palette
+   ========================================================================== */
+
+:root, [data-theme="dark"], .dark {
   color-scheme: dark;
-  --bg:            #0E0E0C;  /* page */
-  --surface:       #151513;  /* tables, panels, sidebar */
-  --raised:        #1C1C19;  /* inputs, selects, row hover, menus */
-  --pressed:       #242420;  /* active/pressed */
-  --line:          #2A2A26;  /* hairline borders */
-  --line-strong:   #3A3A34;  /* input borders, focused dividers */
-  --fg:            #ECE9E1;  /* primary text */
-  --muted:         #8F8B80;  /* secondary text */
-  --faint:         #5F5C53;  /* placeholders, disabled */
-  --accent:        #D9A441;
-  --accent-hover:  #E5B457;
-  --accent-subtle: rgba(217,164,65,0.12);
-  --on-accent:     #1A1305;
-  --critical:      #D4503A;
-  --warning:       #D07A2D;
-  --ok:            #4E9A6B;
-  --neutral-status:#8F8B80;
-  --overlay-bg:    rgba(0, 0, 0, 0.5);
+  --bg:               #090D16;  /* Deep midnight obsidian page canvas */
+  --surface:          #0F172A;  /* Slate-900 tables, panels, cards, sidebar */
+  --surface-elevated: #162035;  /* Modals, popovers, flyouts */
+  --raised:           #1E293B;  /* Slate-800 inputs, selects, row hover */
+  --pressed:          #28354D;  /* Active/pressed state */
+  --line:             rgba(255, 255, 255, 0.08); /* Hairline borders with subtle glow */
+  --line-strong:      rgba(255, 255, 255, 0.16); /* Focused borders & dividers */
+  --fg:               #F8FAFC;  /* Crisp primary text */
+  --muted:            #94A3B8;  /* Slate-400 secondary text */
+  --faint:            #64748B;  /* Slate-500 placeholders, disabled */
+  --accent:           #F59E0B;  /* Electric cyber amber / gold */
+  --accent-hover:     #FBBF24;  /* Bright amber on hover */
+  --accent-subtle:    rgba(245, 158, 11, 0.14);
+  --on-accent:        #0F172A;  /* Dark text on bright accent */
+  --critical:         #EF4444;  /* Alert red */
+  --warning:          #F97316;  /* Amber-orange warning */
+  --ok:               #10B981;  /* Emerald compliant green */
+  --neutral-status:   #94A3B8;
+  --overlay-bg:       rgba(3, 7, 18, 0.75);
 
-  font-family: 'Geist', 'Inter Tight', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --chart-grid:       rgba(255, 255, 255, 0.06);
+  --chart-text:       #94A3B8;
+
+  font-family: 'Geist', 'Inter Tight', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-[data-theme="light"] {
+[data-theme="light"], .light {
   color-scheme: light;
-  --bg:            #F4F1EA;
-  --surface:       #FBFAF6;
-  --raised:        #F0EDE4;
-  --pressed:       #E7E3D8;
-  --line:          #DAD6CA;
-  --line-strong:   #C4BFB0;
-  --fg:            #1A1915;
-  --muted:         #6B6A5F;
-  --faint:         #9A978A;
-  --accent:        #B3760F;
-  --accent-hover:  #9A650B;
-  --accent-subtle: rgba(179,118,15,0.12);
-  --on-accent:     #FFFFFF;
-  --critical:      #B8412C;
-  --warning:       #B4601A;
-  --ok:            #2F7D52;
-  --neutral-status:#6B6A5F;
-  --overlay-bg:    rgba(26, 25, 21, 0.35);
+  --bg:               #F8FAFC;  /* Slate-50 pristine canvas */
+  --surface:          #FFFFFF;  /* Crisp pure white tables, panels, cards */
+  --surface-elevated: #FFFFFF;  /* Modals and popovers */
+  --raised:           #F1F5F9;  /* Slate-100 inputs, hover states */
+  --pressed:          #E2E8F0;  /* Slate-200 active state */
+  --line:             #E2E8F0;  /* Clean hairline slate-200 border */
+  --line-strong:      #CBD5E1;  /* Slate-300 input borders */
+  --fg:               #0F172A;  /* Deep rich slate-900 primary text */
+  --muted:            #64748B;  /* Slate-500 secondary text */
+  --faint:            #94A3B8;  /* Slate-400 placeholder text */
+  --accent:           #D97706;  /* Rich amber-600 */
+  --accent-hover:     #B45309;  /* Deep amber hover */
+  --accent-subtle:    rgba(217, 119, 6, 0.1);
+  --on-accent:        #FFFFFF;  /* Crisp white on accent */
+  --critical:         #DC2626;  /* High-contrast red-600 */
+  --warning:          #D97706;  /* Amber warning */
+  --ok:               #059669;  /* High-contrast emerald-600 */
+  --neutral-status:   #64748B;
+  --overlay-bg:       rgba(15, 23, 42, 0.45);
 
-  font-family: 'Geist', 'Inter Tight', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --chart-grid:       rgba(15, 23, 42, 0.06);
+  --chart-text:       #64748B;
+
+  font-family: 'Geist', 'Inter Tight', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Tinted status backgrounds, derived from the status color so both themes always match */
+/* Status background tint formulas */
 :root {
-  --critical-bg: color-mix(in srgb, var(--critical) 14%, transparent);
-  --warning-bg:  color-mix(in srgb, var(--warning) 14%, transparent);
-  --ok-bg:       color-mix(in srgb, var(--ok) 14%, transparent);
+  --critical-bg: color-mix(in srgb, var(--critical) 12%, transparent);
+  --warning-bg:  color-mix(in srgb, var(--warning) 12%, transparent);
+  --ok-bg:       color-mix(in srgb, var(--ok) 12%, transparent);
 }
 
 @layer base {
   body {
     background-color: var(--bg);
     color: var(--fg);
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   code, pre, .font-mono {
@@ -95,10 +111,10 @@
   }
 }
 
-/* Scrollbars: 8px thin, thumb = --line-strong, track = transparent */
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -107,35 +123,33 @@
 
 ::-webkit-scrollbar-thumb {
   background: var(--line-strong);
-  border-radius: 4px;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
 }
 
-/* Focus ring on everything: 1px --accent outline, 2px offset */
+/* Focus ring accessibility */
 *:focus-visible {
-  outline: 1px solid var(--accent) !important;
+  outline: 2px solid var(--accent) !important;
   outline-offset: 2px !important;
 }
 
-/* Transitions: 120ms */
+/* Smooth micro-interactions */
 button, a, input, select, textarea {
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-/* Strict elimination of shadows and glassmorphism across entire app */
-*, ::before, ::after {
-  box-shadow: none !important;
-  text-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+/* Card and Surface Elevation Styles */
+.card-elevation {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
 }
 
-/* Cap border radius at 4px max */
-.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg {
-  border-radius: 4px !important;
+[data-theme="dark"] .card-elevation {
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 /* Safe fallback token mappings for legacy utility classes */
@@ -181,7 +195,7 @@ button, a, input, select, textarea {
   background-color: var(--accent-subtle) !important;
 }
 
-/* Status overrides */
+/* Status utility fallbacks */
 .text-rose-500, .text-rose-600, .dark .text-rose-400, .text-red-500, .text-red-600 {
   color: var(--critical) !important;
 }

@@ -49,18 +49,18 @@ export const Drawer: React.FC<DrawerProps> = ({
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[var(--overlay-bg)] transition-opacity duration-150"
+        className="fixed inset-0 bg-[var(--overlay-bg)] backdrop-blur-xs transition-opacity duration-150"
         onClick={onClose}
       />
 
       <div className="fixed inset-y-0 right-0 flex max-w-full pl-10 pointer-events-none">
         <div
-          className={`pointer-events-auto w-screen ${widthClasses[width]} bg-raised border-l border-line flex flex-col`}
+          className={`pointer-events-auto w-screen ${widthClasses[width]} bg-surface-elevated border-l border-line shadow-2xl flex flex-col`}
           role="dialog"
           aria-modal="true"
         >
           {/* Header */}
-          <div className="px-5 py-3.5 border-b border-line flex items-start justify-between bg-raised">
+          <div className="px-5 py-3.5 border-b border-line flex items-start justify-between bg-surface-elevated">
             <div className="flex-1 pr-4">
               <h2 className="text-sm font-semibold text-fg">{title}</h2>
               {subtitle && (

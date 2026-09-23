@@ -13,15 +13,18 @@
       (function() {
         try {
           var saved = localStorage.getItem('aegis-theme');
-          var resolved = 'dark';
-          if (saved === 'light' || saved === 'dark') {
-            resolved = saved;
-          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-            resolved = 'light';
-          }
+          var resolved = saved === 'light' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', resolved);
+          if (resolved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
+          }
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark');
         }
       })();
     </script>

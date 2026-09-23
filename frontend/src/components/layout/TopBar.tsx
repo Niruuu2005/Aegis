@@ -49,11 +49,13 @@ export const TopBar: React.FC<TopBarProps> = ({
     dashboard: 'Dashboard',
     assets: 'Assets',
     'asset-groups': 'Asset Groups',
-    policies: 'Policies',
+    policies: 'Policies & Baselines',
     scans: 'Scans & Jobs',
-    findings: 'Findings',
+    findings: 'Findings & Posture',
+    drift: 'Configuration Drift',
+    'compliance-matrix': 'Compliance Matrix',
     exceptions: 'Risk Exceptions',
-    reports: 'Reports',
+    reports: 'Compliance Reports',
     'audit-log': 'Audit Log',
   };
 
@@ -103,7 +105,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="h-12 bg-surface border-b border-line px-4 flex items-center justify-between z-20 sticky top-0">
+      <header className="h-12 bg-surface/85 backdrop-blur-md border-b border-line px-4 flex items-center justify-between z-20 sticky top-0 transition-colors">
         {/* Left: Mobile Toggle + Breadcrumb & Title */}
         <div className="flex items-center gap-3 min-w-0">
           {onOpenMobileMenu && (
@@ -162,10 +164,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="bg-transparent text-fg text-[11px] font-mono focus:outline-none cursor-pointer"
               title="Active RBAC Role (updates sidebar permissions)"
             >
-              <option value="security.admin">Security Admin (9/9)</option>
-              <option value="asset.owner">Asset Owner (5/9)</option>
-              <option value="risk.approver">Risk Approver (5/9)</option>
-              <option value="auditor">Auditor (6/9)</option>
+              <option value="security.admin">Security Admin</option>
+              <option value="asset.owner">Asset Owner</option>
+              <option value="risk.approver">Risk Approver</option>
+              <option value="auditor">Auditor</option>
             </select>
           </div>
 

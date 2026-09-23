@@ -410,7 +410,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                     <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="var(--fg)" opacity={0.06} strokeDasharray="1 1" />
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 10, fill: 'var(--muted)', fontFamily: 'JetBrains Mono' }}
@@ -426,13 +426,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 <Tooltip
                   formatter={(value: any) => [`${value}%`, 'Score']}
                   contentStyle={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--line)',
+                    backgroundColor: 'var(--surface-elevated)',
+                    borderColor: 'var(--line-strong)',
                     color: 'var(--fg)',
-                    borderRadius: '4px',
+                    borderRadius: '6px',
                     fontSize: '11px',
                     fontFamily: 'JetBrains Mono',
-                    boxShadow: 'none',
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.25)',
                   }}
                 />
                 <Area
@@ -477,13 +477,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--line)',
+                    backgroundColor: 'var(--surface-elevated)',
+                    borderColor: 'var(--line-strong)',
                     color: 'var(--fg)',
-                    borderRadius: '4px',
+                    borderRadius: '6px',
                     fontSize: '11px',
                     fontFamily: 'JetBrains Mono',
-                    boxShadow: 'none',
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.25)',
                   }}
                 />
                 <Bar dataKey="count" radius={[0, 2, 2, 0]}>

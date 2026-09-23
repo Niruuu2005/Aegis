@@ -194,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               SECTIONS
             </span>
             <span className="text-[10px] font-mono text-accent">
-              {visibleNavItems.length}/9 ACTIVE
+              {visibleNavItems.length}/{navItems.length} ACTIVE
             </span>
           </div>
 
@@ -266,10 +266,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onChange={(e) => switchUser(e.target.value)}
             className="w-full bg-raised border border-line-strong text-fg text-[11px] font-mono rounded-[4px] px-2 py-1 focus:outline-none focus:border-accent cursor-pointer"
           >
-            <option value="security.admin">Security Admin (9/9 sections)</option>
-            <option value="asset.owner">Asset Owner (5/9 sections)</option>
-            <option value="risk.approver">Risk Approver (5/9 sections)</option>
-            <option value="auditor">Auditor (6/9 sections)</option>
+            <option value="security.admin">Security Admin (Full Access)</option>
+            <option value="asset.owner">Asset Owner (Infra & Drift)</option>
+            <option value="risk.approver">Risk Approver (Governance)</option>
+            <option value="auditor">Auditor (Compliance & Attestation)</option>
           </select>
         </div>
 

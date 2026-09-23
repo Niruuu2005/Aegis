@@ -15,13 +15,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<Theme>(() => {
     try {
       const saved = localStorage.getItem('aegis-theme');
-      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      if (saved === 'light' || saved === 'dark') {
         return saved;
       }
     } catch (e) {
       // ignore
     }
-    return 'system';
+    return 'dark';
   });
 
   const [actualTheme, setActualTheme] = useState<'dark' | 'light'>('dark');
@@ -37,6 +37,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       setActualTheme(resolved);
       document.documentElement.setAttribute('data-theme', resolved);
+      if (resolved === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+      }
     };
 
     applyTheme();
@@ -59,9 +66,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const cycleTheme = () => {
-    if (theme === 'system') setTheme('light');
-    else if (theme === 'light') setTheme('dark');
-    else setTheme('system');
+    const nextTheme: 'dark' | 'light' = actualTheme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
   };
 
   return (

@@ -50,18 +50,18 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div
       id="aegis-modal-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--overlay-bg)] animate-in fade-in duration-100"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--overlay-bg)] backdrop-blur-xs animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`relative w-full ${maxWidthClasses[maxWidth]} bg-raised border border-line rounded-[4px] flex flex-col max-h-[90vh] overflow-hidden`}
+        className={`relative w-full ${maxWidthClasses[maxWidth]} bg-surface-elevated border border-line rounded-lg shadow-2xl flex flex-col max-h-[90vh] overflow-hidden`}
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-5 py-3.5 border-b border-line bg-raised">
+        <div className="flex items-start justify-between px-5 py-3.5 border-b border-line bg-surface-elevated">
           <div>
             <h3 className="text-sm font-semibold text-fg">{title}</h3>
             {description && (

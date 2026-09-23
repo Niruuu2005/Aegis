@@ -90,12 +90,12 @@ export const DriftMonitoringPage: React.FC = () => {
   const history = data?.drift_history || [];
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-critical/10 text-critical border border-critical/20 flex items-center gap-1.5">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-critical-bg text-critical border border-critical/30 flex items-center gap-1.5 font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-critical animate-pulse" />
               ARCON SCM Real-Time Drift Engine
             </span>
@@ -109,7 +109,7 @@ export const DriftMonitoringPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={loadDrift}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-raised hover:bg-surface border border-line text-xs font-medium text-fg transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-raised hover:bg-surface border border-line text-xs font-medium text-fg shadow-xs transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-muted ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh Drift State</span>
@@ -119,25 +119,25 @@ export const DriftMonitoringPage: React.FC = () => {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-lg bg-surface border border-line">
+        <div className="p-4 rounded-lg bg-surface border border-line shadow-xs">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
             <span>System Drift Rate</span>
             <Activity className="w-4 h-4 text-accent" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-fg">
+          <div className="mt-2 text-2xl font-bold text-fg font-mono">
             {summary?.system_drift_percentage ?? 0}%
           </div>
           <div className="mt-1 text-[11px] text-muted flex items-center gap-1">
-            <span className="text-emerald-400 font-medium">{summary?.compliance_rate ?? 100}%</span> in approved baseline
+            <span className="text-ok font-medium">{summary?.compliance_rate ?? 100}%</span> in approved baseline
           </div>
         </div>
 
-        <div className="p-4 rounded-lg bg-surface border border-line">
+        <div className="p-4 rounded-lg bg-surface border border-line shadow-xs">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
             <span>Drifted Endpoints</span>
-            <Server className="w-4 h-4 text-amber-400" />
+            <Server className="w-4 h-4 text-warning" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-fg">
+          <div className="mt-2 text-2xl font-bold text-fg font-mono">
             {summary?.drifted_assets_count ?? 0}
             <span className="text-xs text-muted font-normal ml-1">
               / {summary?.total_monitored_assets ?? 0} total
@@ -148,12 +148,12 @@ export const DriftMonitoringPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-lg bg-surface border border-line">
+        <div className="p-4 rounded-lg bg-surface border border-line shadow-xs">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
             <span>Drift Velocity</span>
             <Zap className="w-4 h-4 text-critical" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-fg">
+          <div className="mt-2 text-2xl font-bold text-fg font-mono">
             +{summary?.drift_velocity_per_week ?? 0}
             <span className="text-xs text-muted font-normal ml-1">changes/week</span>
           </div>
@@ -162,7 +162,7 @@ export const DriftMonitoringPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-lg bg-surface border border-line">
+        <div className="p-4 rounded-lg bg-surface border border-line shadow-xs">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
             <span>Top Drift Vector</span>
             <ShieldAlert className="w-4 h-4 text-accent" />
@@ -177,7 +177,7 @@ export const DriftMonitoringPage: React.FC = () => {
       </div>
 
       {/* Drift Trend Chart */}
-      <div className="bg-surface border border-line rounded-lg p-4">
+      <div className="bg-surface border border-line rounded-lg p-5 shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-xs font-semibold text-fg uppercase tracking-wider font-mono">
@@ -192,22 +192,30 @@ export const DriftMonitoringPage: React.FC = () => {
             <AreaChart data={history} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="driftGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
+                  <stop offset="5%" stopColor="var(--critical)" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="var(--critical)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
-              <XAxis dataKey="date" stroke="#737373" fontSize={11} tickLine={false} />
-              <YAxis stroke="#737373" fontSize={11} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+              <XAxis dataKey="date" stroke="var(--chart-text)" fontSize={11} tickLine={false} fontFamily="JetBrains Mono" />
+              <YAxis stroke="var(--chart-text)" fontSize={11} tickLine={false} fontFamily="JetBrains Mono" />
               <Tooltip
-                contentStyle={{ backgroundColor: '#171717', borderColor: '#262626', fontSize: '12px', borderRadius: '4px' }}
-                itemStyle={{ color: '#f43f5e' }}
+                contentStyle={{
+                  backgroundColor: 'var(--surface-elevated)',
+                  borderColor: 'var(--line-strong)',
+                  color: 'var(--fg)',
+                  fontSize: '11px',
+                  fontFamily: 'JetBrains Mono',
+                  borderRadius: '6px',
+                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.25)'
+                }}
+                itemStyle={{ color: 'var(--critical)' }}
               />
               <Area
                 type="monotone"
                 dataKey="drift_score"
                 name="Drift Score %"
-                stroke="#f43f5e"
+                stroke="var(--critical)"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#driftGrad)"
@@ -218,7 +226,7 @@ export const DriftMonitoringPage: React.FC = () => {
       </div>
 
       {/* Drifted Assets Table */}
-      <div className="bg-surface border border-line rounded-lg overflow-hidden">
+      <div className="bg-surface border border-line rounded-lg overflow-hidden shadow-xs">
         <div className="p-3.5 border-b border-line bg-surface/80 flex items-center justify-between">
           <h3 className="text-xs font-semibold text-fg uppercase tracking-wider font-mono">
             Monitored Infrastructure Endpoints
@@ -267,24 +275,24 @@ export const DriftMonitoringPage: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     {asset.drift_status === 'CRITICAL_DRIFT' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-critical/10 text-critical border border-critical/20">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-critical-bg text-critical border border-critical/25">
                         <AlertTriangle className="w-3 h-3" />
                         Critical Drift
                       </span>
                     ) : asset.drift_status === 'DRIFTED' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-warning-bg text-warning border border-warning/25">
                         <Clock className="w-3 h-3" />
                         Drifted
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-semibold bg-ok-bg text-ok border border-ok/25">
                         <CheckCircle2 className="w-3 h-3" />
                         In Baseline
                       </span>
                     )}
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <button className="px-2.5 py-1 rounded bg-raised hover:bg-surface border border-line text-[11px] font-medium text-fg">
+                    <button className="px-2.5 py-1 rounded bg-raised hover:bg-surface border border-line text-[11px] font-medium text-fg shadow-xs">
                       Inspect
                     </button>
                   </td>
@@ -300,7 +308,7 @@ export const DriftMonitoringPage: React.FC = () => {
         isOpen={!!selectedAsset}
         onClose={() => setSelectedAsset(null)}
         title={`Configuration Drift: ${selectedAsset?.hostname || ''}`}
-        size="lg"
+        width="lg"
       >
         {loadingDetail ? (
           <div className="p-8 text-center text-muted text-xs animate-pulse">

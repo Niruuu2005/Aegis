@@ -63,12 +63,12 @@ export const ComplianceMatrixPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-accent/10 text-accent border border-accent/20">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-accent-subtle text-accent border border-accent/30 font-medium">
               ARCON SCM Compliance Engine
             </span>
             <span className="text-xs text-muted">v4.0 Matrix</span>
@@ -81,7 +81,7 @@ export const ComplianceMatrixPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={exportCertification}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-raised hover:bg-surface border border-line text-xs font-medium text-fg transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-raised hover:bg-surface border border-line text-xs font-medium text-fg shadow-xs transition-colors"
           >
             <Download className="w-4 h-4 text-muted" />
             <span>Export Certification</span>
@@ -106,13 +106,13 @@ export const ComplianceMatrixPage: React.FC = () => {
                 onClick={() => setSelectedFramework(selectedFramework === fw.name ? 'all' : fw.name)}
                 className={`cursor-pointer p-4 rounded-lg border transition-all ${
                   selectedFramework === fw.name
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent/30'
-                    : 'border-line bg-surface hover:border-line-strong'
+                    ? 'border-accent bg-accent-subtle ring-1 ring-accent/40 shadow-xs'
+                    : 'border-line bg-surface hover:border-line-strong hover:shadow-xs'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className={`w-5 h-5 ${isCompliant ? 'text-emerald-400' : 'text-amber-400'}`} />
+                    <ShieldCheck className={`w-5 h-5 ${isCompliant ? 'text-ok' : 'text-warning'}`} />
                     <span className="font-semibold text-sm text-fg">{fw.name}</span>
                   </div>
                   <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-raised text-muted border border-line">
@@ -134,10 +134,10 @@ export const ComplianceMatrixPage: React.FC = () => {
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       fw.compliance_percentage === 100
-                        ? 'bg-emerald-500'
+                        ? 'bg-ok'
                         : fw.compliance_percentage >= 80
                         ? 'bg-accent'
-                        : 'bg-amber-500'
+                        : 'bg-warning'
                     }`}
                     style={{ width: `${fw.compliance_percentage}%` }}
                   />
@@ -156,7 +156,7 @@ export const ComplianceMatrixPage: React.FC = () => {
       )}
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface p-3 rounded-lg border border-line">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface p-3 rounded-lg border border-line shadow-xs">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {['all', 'CIS', 'NIST', 'PCI-DSS', 'ISO27001'].map(tab => (
             <button
@@ -164,7 +164,7 @@ export const ComplianceMatrixPage: React.FC = () => {
               onClick={() => setSelectedFramework(tab)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 selectedFramework.toLowerCase() === tab.toLowerCase()
-                  ? 'bg-accent text-accent-fg'
+                  ? 'bg-accent text-on-accent shadow-xs'
                   : 'text-muted hover:text-fg hover:bg-raised'
               }`}
             >
@@ -241,12 +241,12 @@ export const ComplianceMatrixPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       {c.status === 'compliant' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-ok-bg text-ok border border-ok/25">
                           <CheckCircle2 className="w-3 h-3" />
                           Compliant
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-critical/10 text-critical border border-critical/20">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-critical-bg text-critical border border-critical/25">
                           <AlertTriangle className="w-3 h-3" />
                           Non-Compliant
                         </span>
