@@ -213,6 +213,7 @@ npm run build
 ## 📖 In-Depth Documentation
 
 For full details, please refer to the documentation suite in [`docs/`](docs/):
+- 📕 **[Technical Architecture & Functionality Comparison](docs/AEGIS_Technical_Architecture_and_Comparison.md)**: Deep dive into the end-to-end architecture, Mermaid topology & ERD diagrams, cryptographic attestation, drift math, dual-mode design tokens, and a 12-dimension commercial SCM comparison matrix.
 - 📘 [Comparative Analysis: AEGIS vs. ARCON SCM](docs/arcon_scm_vs_aegis_comparative_analysis.md)
 - 📙 [ARCON Overview & ARCON SCM Deep Dive](docs/arcon_overview_and_scm_details.md)
 - 📗 [AEGIS Implementation Progress Report](docs/aegis_implementation_progress.md)
