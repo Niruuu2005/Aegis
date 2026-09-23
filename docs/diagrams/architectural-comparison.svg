@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880" role="img" aria-labelledby="title desc">
+  <title id="title">ARCON SCM vs. AEGIS SCM — Architectural Comparison</title>
+  <desc id="desc">Side-by-side comparative architecture diagram comparing ARCON SCM commercial appliance model with AEGIS SCM cloud-native microservice architecture across 6 core architectural layers.</desc>
+  <defs>
+    <linearGradient id="compBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <filter id="compShadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="880" fill="url(#compBg)"/>
+
+  <!-- Top Banner -->
+  <rect x="40" y="24" width="1360" height="74" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#compShadow)"/>
+  <text x="70" y="58" font-family="'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">ARCON SCM vs. AEGIS SCM — Architectural Layer Comparison</text>
+  <text x="70" y="82" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" fill="#94a3b8">Structural contrast between proprietary commercial appliance model and open cloud-native microservice architecture</text>
+
+  <!-- Left Column Header: ARCON SCM -->
+  <rect x="40" y="118" width="665" height="48" rx="8" fill="#431407" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="372" y="148" font-family="'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="700" fill="#fb923c" text-anchor="middle">COMMERCIAL ARCON SCM ARCHITECTURE</text>
+
+  <!-- Right Column Header: AEGIS SCM -->
+  <rect x="735" y="118" width="665" height="48" rx="8" fill="#0c4a6e" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="1067" y="148" font-family="'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="700" fill="#38bdf8" text-anchor="middle">AEGIS SCM CLOUD-NATIVE ARCHITECTURE</text>
+
+  <!-- Layer 1: Client & Presentation Tier -->
+  <g transform="translate(40, 180)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 1: User Experience &amp; Console</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Centralized web portal bundled with server appliance</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Traditional enterprise tabular views &amp; role-based portals</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 1: Modern Dual-Mode Single-Page App</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• React 18 SPA + Vite + Tailwind v4 + Recharts real-time curves</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Obsidian Dark &amp; Slate Light, Linear-style Cmd+K Command Palette, slide-out drawers</text>
+  </g>
+
+  <!-- Layer 2: API & Gateway Tier -->
+  <g transform="translate(40, 280)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 2: Management Engine &amp; Security</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Monolithic appliance service with proprietary communication bus</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Native integration with ARCON PAM for privileged identity brokering</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 2: REST API Gateway &amp; SoD Enforcer</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Node.js 20+ Express REST microservice with OpenAPI 3.0 contract</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• JWT + TOTP MFA, 4-tier RBAC, and mathematical Segregation of Duties checks</text>
+  </g>
+
+  <!-- Layer 3: Baseline & Drift Analytics -->
+  <g transform="translate(40, 380)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 3: Content Catalog &amp; Posture Evaluator</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Pre-compiled proprietary benchmark packages (CIS / DISA STIG)</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Vendor-controlled rule updates and compliance crosswalks</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 3: Continuous Drift Engine &amp; 26-Matrix Crosswalk</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Real-time entropy drift scoring, drift velocity/week, and baseline snapshots</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• 26 Live regulatory crosswalk mappings (CIS v8, NIST 800-53, PCI-DSS, ISO 27001)</text>
+  </g>
+
+  <!-- Layer 4: Remediation Orchestration -->
+  <g transform="translate(40, 480)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 4: Automated Remediation</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Centralized push remediation execution via agentless channel</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Automated configuration rollback upon finding detection</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 4: Tri-Format Dynamic Playbook Generator</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Dynamic generation of Ansible YAML, POSIX Shell, and PowerShell playbooks</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Integrated pre-flight dry-run simulation mode before system execution</text>
+  </g>
+
+  <!-- Layer 5: Data Persistence & Cryptography -->
+  <g transform="translate(40, 580)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 5: Enterprise Persistence</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Proprietary relational database embedded inside appliance</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Vendor-controlled backup and replication architectures</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 5: PostgreSQL 16 &amp; Cryptographic Evidence Chains</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• 16 Normalized relational tables, ACID transactions, and numbered SQL migrations</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• SHA-256 evidence anchoring, append-only audit trail, and JSONL SIEM stream</text>
+  </g>
+
+  <!-- Layer 6: Execution Transport & Collectors -->
+  <g transform="translate(40, 680)">
+    <!-- ARCON -->
+    <rect x="0" y="0" width="665" height="84" rx="8" fill="#182234" stroke="#334155" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="60" rx="2" fill="#f97316"/>
+    <text x="26" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#fed7aa">Layer 6: Target Transport &amp; Coverage</text>
+    <text x="26" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Agentless SSH/WinRM + proprietary lightweight endpoint agent for air-gapped zones</text>
+    <text x="26" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Broad OS, database, and network appliance support across legacy &amp; modern stacks</text>
+
+    <!-- AEGIS -->
+    <rect x="695" y="0" width="665" height="84" rx="8" fill="#131c2e" stroke="#1e293b" stroke-width="1"/>
+    <rect x="707" y="12" width="4" height="60" rx="2" fill="#38bdf8"/>
+    <text x="721" y="32" font-family="'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#bae6fd">Layer 6: Extensible Multi-Collector Workers</text>
+    <text x="721" y="52" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Asynchronous Scanner Worker pool polling PostgreSQL queues (pg-boss)</text>
+    <text x="721" y="70" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#cbd5e1">• Agentless SSHv2, WinRM, PostgreSQL SQL driver, and Kubernetes API collectors</text>
+  </g>
+
+  <!-- Bottom Synthesis Box -->
+  <g transform="translate(40, 785)">
+    <rect width="1360" height="70" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="24" y="28" font-family="'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#f1f5f9">ARCHITECTURAL SYNTHESIS:</text>
+    <text x="24" y="48" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#94a3b8">While ARCON SCM emphasizes a turnkey, consolidated proprietary appliance deeply coupled with enterprise PAM, AEGIS SCM provides a modern, transparent,</text>
+    <text x="24" y="62" font-family="'Segoe UI', Roboto, sans-serif" font-size="11" fill="#94a3b8">and cloud-native microservice architecture with complete code visibility, automated dry-run playbooks, and continuous mathematical drift surveillance.</text>
+  </g>
+</svg>

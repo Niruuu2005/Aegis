@@ -12,6 +12,7 @@ For an industry-facing explanation, use the **[AEGIS and ARCON SCM Industry Brie
 
 ### 1. Architectural & Strategic Overviews
 - **[AEGIS Technical Architecture & Functionality Comparison](AEGIS_Technical_Architecture_and_Comparison.md)**: **(Featured)** Complete technical specification, Mermaid diagrams (topology, ERD, sequence, drift flowchart), schema dictionary, cryptography, dual-mode frontend, and 12-dimension commercial SCM comparison matrix.
+  - 📄 **[Download Complete Technical Architecture & Comparison PDF (41 Pages)](AEGIS_Technical_Architecture_and_Comparison.pdf)**: Publication-grade PDF compilation featuring embedded high-resolution SVG blueprints for ARCON SCM and AEGIS SCM, entity relationships, sequence diagrams, and mathematical entropy formulations.
 - **[Comparative Analysis: AEGIS vs. ARCON SCM](arcon_scm_vs_aegis_comparative_analysis.md)**: Historical comparison; its parity claims are superseded by the current implementation plan and require evidence-based qualification.
 - **[ARCON Overview & ARCON SCM Deep Dive](arcon_overview_and_scm_details.md)**: Profile of ARCON as an enterprise cybersecurity provider and detailed technical anatomy of the ARCON SCM tool.
 - **[AEGIS Implementation Progress](aegis_implementation_progress.md)**: Chronological progress report documenting repository setup, test hardening, feature development, and browser verification.

@@ -7,6 +7,8 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-v16-blue.svg)](deployments/database/)
 [![Parity status](https://img.shields.io/badge/Parity-scoped%20and%20under%20qualification-indigo.svg)](docs/industry-brief/README.md)
 
+> 📘 **Technical Architecture & Parity Blueprint**: Read the comprehensive engineering document **[AEGIS Technical Architecture & Functionality Comparison](docs/AEGIS_Technical_Architecture_and_Comparison.md)** or download the **[Publication PDF Report (41 Pages)](docs/AEGIS_Technical_Architecture_and_Comparison.pdf)** with embedded ARCON SCM vs. AEGIS SCM architecture diagrams.
+
 **AEGIS** is an open-source **Security Configuration Management (SCM)** platform modeled on publicly documented enterprise SCM capabilities. It is independently engineered; it is not a source clone or a claim of commercial ARCON SCM equivalence.
 
 AEGIS continuously assesses enterprise infrastructure against approved security baselines, detects real-time configuration drift, automatically dispatches push-remediation playbooks (Ansible / Shell / PowerShell), and provides multi-framework regulatory crosswalks across **CIS Controls**, **NIST SP 800-53**, **PCI-DSS**, and **ISO/IEC 27001**.
