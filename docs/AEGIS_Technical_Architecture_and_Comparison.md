@@ -32,6 +32,7 @@ To understand how AEGIS achieves enterprise configuration compliance parity, its
 
 **ARCON SCM** is an established commercial security solution providing centralized compliance management, automated risk discovery, baseline deviation alerting, and push-based remediation across heterogeneous enterprise infrastructure.
 
+#### ARCON SCM Enterprise Topology Architecture
 ![ARCON SCM Architecture Blueprint](diagrams/arcon-scm-architecture.jpg)
 
 #### Architectural Layers of ARCON SCM:
@@ -42,90 +43,13 @@ To understand how AEGIS achieves enterprise configuration compliance parity, its
 5. **Transport & Assessment Execution Layer**: Primary agentless communication via SSHv2 (Unix/Linux), WinRM/PowerShell (Windows Server), and native SQL drivers (Oracle, MS SQL, DB2, PostgreSQL). A proprietary lightweight endpoint agent is deployed for isolated or air-gapped endpoints.
 6. **Managed Target Infrastructure**: Broad support across enterprise Linux (RHEL, SUSE, Ubuntu, AIX), Windows Server & Active Directory, enterprise databases, and perimeter network/security appliances (Cisco, Palo Alto, Fortinet).
 
-#### ARCON SCM Topology (Mermaid Diagram)
-
-```mermaid
-graph TD
-    subgraph Layer 1: Presentation & Governance
-        ADM[Security Administrators]
-        OPS[IT Operations / Custodians]
-        AUD[Compliance Auditors]
-        CISO[CISO / Executive Board]
-        CONSOLE[ARCON SCM Unified Management Console]
-        ADM --> CONSOLE
-        OPS --> CONSOLE
-        AUD --> CONSOLE
-        CISO --> CONSOLE
-    end
-
-    subgraph Layer 2: Central Management Server & Risk Engine
-        DISC[Asset Discovery & CMDB Sync]
-        POL[Policy & Benchmark Orchestrator]
-        DRIFT_ENG[Continuous Drift Analyzer]
-        EXC_ENG[Risk Exception & SoD Engine]
-        REM_ENG[Push Remediation Engine]
-        REP_ENG[Audit & Compliance Reporting]
-        CONSOLE --> DISC
-        CONSOLE --> POL
-        CONSOLE --> DRIFT_ENG
-        CONSOLE --> EXC_ENG
-        CONSOLE --> REM_ENG
-        CONSOLE --> REP_ENG
-    end
-
-    subgraph Layer 3: Policy, Benchmarks & Catalog
-        CIS[CIS Benchmarks L1 & L2]
-        STIG[DISA STIG Hardening Specs]
-        REG[Regulatory Mappings: PCI/NIST/ISO]
-        CUSTOM[Custom Rule Authoring Studio]
-        POL --- CIS
-        POL --- STIG
-        POL --- REG
-        POL --- CUSTOM
-    end
-
-    subgraph Layer 4: Enterprise Ecosystem & Integrations
-        PAM[ARCON PAM / Vault Credential Store]
-        ITSM[ServiceNow / Jira ITSM & Tickets]
-        SIEM_FWD[Splunk / QRadar SIEM Forwarder]
-        IAM[Active Directory / Entra ID SSO]
-        DISC <--> ITSM
-        POL <--> PAM
-        REP_ENG --> SIEM_FWD
-        CONSOLE <--> IAM
-    end
-
-    subgraph Layer 5: Transport & Assessment Layer
-        SSH_TR[Agentless SSHv2 Collector]
-        WIN_TR[Agentless WinRM / PowerShell Remoting]
-        DB_TR[Native DB Connectors: Oracle/MSSQL/PG]
-        AGENT_TR[Lightweight Endpoint Micro-Agent]
-        REM_ENG --> SSH_TR
-        REM_ENG --> WIN_TR
-        REM_ENG --> DB_TR
-        REM_ENG --> AGENT_TR
-    end
-
-    subgraph Layer 6: Target Infrastructure Scopes
-        T_LNX[Enterprise Linux: RHEL / Ubuntu / AIX]
-        T_WIN[Windows Server 2016-2022 & AD]
-        T_DB[Enterprise DBs: Oracle / SQL Server / PG]
-        T_NET[Network Appliances: Cisco / Palo Alto]
-        SSH_TR --> T_LNX
-        WIN_TR --> T_WIN
-        DB_TR --> T_DB
-        AGENT_TR --> T_LNX
-        AGENT_TR --> T_WIN
-        SSH_TR --> T_NET
-    end
-```
-
 ---
 
 ### 1.2 AEGIS SCM Cloud-Native Architecture Blueprint
 
 **AEGIS SCM** takes the proven operational patterns of commercial SCM systems and implements them in a modern, decoupled, cloud-native microservice architecture. It eliminates proprietary hardware locks and vendor silos while providing complete cryptographic transparency, dry-run remediation simulation, and real-time configuration drift surveillance.
 
+#### AEGIS SCM Enterprise Topology Architecture
 ![AEGIS SCM Architecture Blueprint](diagrams/aegis-scm-architecture.jpg)
 
 #### Architectural Layers of AEGIS SCM:
@@ -140,123 +64,14 @@ graph TD
 5. **Asynchronous Worker Fleet**: Autonomous worker pool comprising the Scanner Worker (with target timeouts and liveness heartbeats), the Report Worker (compiling cryptographically signed PDF compliance briefs), and the Integration Worker (dispatching SIEM JSONL events and ITSM webhooks).
 6. **Multi-Platform Collectors**: Agentless collectors interfacing with target environments via SSHv2, WinRM, native PostgreSQL connections, and the Kubernetes API.
 
-#### AEGIS SCM Topology (Mermaid Diagram)
-
-```mermaid
-graph TD
-    subgraph Presentation Tier
-        UI[AEGIS Web Console<br/>React 18 + TS + Tailwind v4]
-        CMD[Linear Cmd+K Palette]
-        CHARTS[Recharts Telemetry Curves]
-        THEME[Dual-Mode: Obsidian / Slate]
-        UI --- CMD
-        UI --- CHARTS
-        UI --- THEME
-    end
-
-    subgraph API Gateway & Security Core
-        API[API Server :8081<br/>Node.js 20+ / Express]
-        AUTH[Auth & RBAC Module<br/>Bearer JWT + MFA TOTP]
-        SOD[SoD Enforcer<br/>Gatekeeper Logic]
-        ACL[Object ACLs<br/>Asset Ownership Filter]
-        API --> AUTH
-        API --> SOD
-        API --> ACL
-    end
-
-    subgraph Analytical & Orchestration Engines
-        DRIFT[Drift Engine<br/>Deviation Matrix & Velocity]
-        COMP[Compliance Crosswalk<br/>CIS / NIST / PCI / ISO]
-        REMED[Remediation Generator<br/>Ansible / Bash / PowerShell]
-        POLICY_ENG[Policy Versioner<br/>Immutable Releases]
-        API --> DRIFT
-        API --> COMP
-        API --> REMED
-        API --> POLICY_ENG
-    end
-
-    subgraph Persistence & Audit Store
-        DB[(PostgreSQL 16<br/>16 Relational Tables)]
-        QUEUE[(pg-boss Job Queues<br/>scan_jobs & report_jobs)]
-        SIEM[(SIEM Event Bus<br/>JSONL Immutable Log)]
-        DB --- QUEUE
-    end
-
-    subgraph Asynchronous Worker Fleet
-        SW[Scanner Worker<br/>Job Poller & Heartbeat]
-        RW[Report Worker<br/>PDFKit Attestation Briefs]
-        IW[Integration Worker<br/>ITSM / SIEM Forwarder]
-    end
-
-    subgraph Multi-Platform Collectors & Targets
-        LNX[Linux Hosts<br/>Ubuntu / RHEL / SSHv2]
-        WIN[Windows Servers<br/>WinRM / PowerShell]
-        K8S[Kubernetes Clusters<br/>API Server / Kubelet]
-        PG[PostgreSQL Databases<br/>Config / Role Queries]
-        FIXTURE[Local CI Fixtures<br/>Deterministic Loop]
-    end
-
-    UI -->|Bearer JWT / REST| API
-    API -->|Pool Queries| DB
-    API -->|Append Audit Trail| SIEM
-
-    QUEUE -->|Claim Jobs| SW
-    QUEUE -->|Claim Reports| RW
-    QUEUE -->|Claim Webhooks| IW
-
-    SW -->|Agentless SSHv2| LNX
-    SW -->|Agentless WinRM| WIN
-    SW -->|REST API Calls| K8S
-    SW -->|SQL Queries| PG
-    SW -->|Synthetic Checks| FIXTURE
-
-    SW -->|Store Evidence & Findings| DB
-    RW -->|Store Attested PDF| DB
-    IW -->|Forward Events| SIEM
-```
-
 ---
 
 ### 1.3 Architectural Comparison & Layer-by-Layer Mapping
 
 The following diagram and mapping matrix illustrate the structural correspondence between ARCON SCM and AEGIS SCM:
 
+#### Architectural Equivalence & Layer Mapping
 ![Architectural Comparison: ARCON SCM vs. AEGIS SCM](diagrams/architectural-comparison.jpg)
-
-```mermaid
-flowchart LR
-    subgraph ARCON SCM Commercial Architecture
-        A1[Console Web Portal] --> A2[Proprietary Appliance Server]
-        A2 --> A3[Closed Benchmark Catalog]
-        A2 --> A4[Embedded Push Remediation]
-        A2 --> A5[Proprietary Datastore]
-        A2 --> A6[Agentless + Endpoint Agent]
-    end
-
-    subgraph Architectural Equivalence Boundary
-        M1[Presentation Equivalence]
-        M2[Security & Orchestration Equivalence]
-        M3[Benchmark Catalog Equivalence]
-        M4[Remediation Equivalence]
-        M5[Persistence & Audit Equivalence]
-        M6[Transport & Execution Equivalence]
-    end
-
-    subgraph AEGIS SCM Cloud-Native Architecture
-        B1[React 18 SPA Console] --> B2[Node.js 20+ API Gateway]
-        B2 --> B3[Versioned CIS / NIST / PCI Catalog]
-        B2 --> B4[Dynamic Tri-Format Generator + Dry-Run]
-        B2 --> B5[PostgreSQL 16 + SHA-256 Audit Chains]
-        B2 --> B6[Worker Fleet + SSHv2 / WinRM / K8s]
-    end
-
-    A1 -.-> M1 -.-> B1
-    A2 -.-> M2 -.-> B2
-    A3 -.-> M3 -.-> B3
-    A4 -.-> M4 -.-> B4
-    A5 -.-> M5 -.-> B5
-    A6 -.-> M6 -.-> B6
-```
 
 #### Detailed Layer Comparison Matrix:
 
