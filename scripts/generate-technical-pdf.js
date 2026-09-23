@@ -20,34 +20,38 @@ const VENDOR_DIR = path.join(__dirname, 'vendor');
 console.log('Reading technical architecture document:', MD_FILE);
 let markdown = fs.readFileSync(MD_FILE, 'utf-8');
 
-// Load SVG diagrams to inline them
-const arconSvgPath = path.join(DOCS_DIR, 'diagrams', 'arcon-scm-architecture.svg');
-const aegisSvgPath = path.join(DOCS_DIR, 'diagrams', 'aegis-scm-architecture.svg');
-const compSvgPath = path.join(DOCS_DIR, 'diagrams', 'architectural-comparison.svg');
+// Load high-resolution generated JPG images as Base64 data URLs
+const arconJpgPath = path.join(DOCS_DIR, 'diagrams', 'arcon-scm-architecture.jpg');
+const aegisJpgPath = path.join(DOCS_DIR, 'diagrams', 'aegis-scm-architecture.jpg');
+const compJpgPath = path.join(DOCS_DIR, 'diagrams', 'architectural-comparison.jpg');
 
-const arconSvg = fs.existsSync(arconSvgPath) ? fs.readFileSync(arconSvgPath, 'utf-8') : '';
-const aegisSvg = fs.existsSync(aegisSvgPath) ? fs.readFileSync(aegisSvgPath, 'utf-8') : '';
-const compSvg = fs.existsSync(compSvgPath) ? fs.readFileSync(compSvgPath, 'utf-8') : '';
+const arconBase64 = fs.existsSync(arconJpgPath) ? fs.readFileSync(arconJpgPath).toString('base64') : '';
+const aegisBase64 = fs.existsSync(aegisJpgPath) ? fs.readFileSync(aegisJpgPath).toString('base64') : '';
+const compBase64 = fs.existsSync(compJpgPath) ? fs.readFileSync(compJpgPath).toString('base64') : '';
 
-// Replace markdown image references with inline SVG containers
-if (arconSvg) {
+// Replace markdown image references with high-res base64 image containers
+if (aegisBase64) {
   markdown = markdown.replace(
-    /!\[ARCON SCM Architecture Blueprint\]\(diagrams\/arcon-scm-architecture\.svg\)/g,
-    `<div class="arch-svg-container"><div class="svg-wrapper">${arconSvg}</div><div class="figure-caption"><strong>Figure 1.1:</strong> Commercial ARCON SCM Enterprise Architecture Blueprint</div></div>`
+    /!\[AEGIS Architectural Topology\]\(diagrams\/aegis-scm-architecture\.jpg\)/g,
+    `<div class="arch-img-container"><img src="data:image/jpeg;base64,${aegisBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 0.1:</strong> AEGIS SCM End-to-End Enterprise Architectural Topology</div></div>`
+  );
+  markdown = markdown.replace(
+    /!\[AEGIS SCM Architecture Blueprint\]\(diagrams\/aegis-scm-architecture\.jpg\)/g,
+    `<div class="arch-img-container"><img src="data:image/jpeg;base64,${aegisBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 1.2:</strong> AEGIS SCM Cloud-Native Microservice Architecture Blueprint</div></div>`
   );
 }
 
-if (aegisSvg) {
+if (arconBase64) {
   markdown = markdown.replace(
-    /!\[AEGIS SCM Architecture Blueprint\]\(diagrams\/aegis-scm-architecture\.svg\)/g,
-    `<div class="arch-svg-container"><div class="svg-wrapper">${aegisSvg}</div><div class="figure-caption"><strong>Figure 1.2:</strong> AEGIS SCM Cloud-Native Microservice Architecture Blueprint</div></div>`
+    /!\[ARCON SCM Architecture Blueprint\]\(diagrams\/arcon-scm-architecture\.jpg\)/g,
+    `<div class="arch-img-container"><img src="data:image/jpeg;base64,${arconBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 1.1:</strong> Commercial ARCON SCM Enterprise Architecture Blueprint</div></div>`
   );
 }
 
-if (compSvg) {
+if (compBase64) {
   markdown = markdown.replace(
-    /!\[Architectural Comparison: ARCON SCM vs\. AEGIS SCM\]\(diagrams\/architectural-comparison\.svg\)/g,
-    `<div class="arch-svg-container"><div class="svg-wrapper">${compSvg}</div><div class="figure-caption"><strong>Figure 1.3:</strong> Architectural Layer Comparison — Commercial ARCON SCM vs. AEGIS SCM</div></div>`
+    /!\[Architectural Comparison: ARCON SCM vs\. AEGIS SCM\]\(diagrams\/architectural-comparison\.jpg\)/g,
+    `<div class="arch-img-container"><img src="data:image/jpeg;base64,${compBase64}" class="arch-img" /><div class="figure-caption"><strong>Figure 1.3:</strong> Architectural Layer Comparison — Commercial ARCON SCM vs. AEGIS SCM</div></div>`
   );
 }
 
@@ -370,12 +374,23 @@ const htmlTemplate = `<!DOCTYPE html>
     border: none;
   }
 
-  /* Diagram Styling */
+  /* Diagram & Image Styling */
+  .arch-img-container,
   .arch-svg-container {
     margin: 18px 0;
     text-align: center;
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+
+  .arch-img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1.5px solid #334155;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    display: block;
+    margin: 0 auto;
   }
 
   .svg-wrapper {

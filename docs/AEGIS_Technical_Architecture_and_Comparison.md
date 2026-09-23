@@ -16,43 +16,7 @@ The platform is designed around four foundational architectural pillars:
 3. **Entropy & Configuration Drift Engine**: Continuous calculation of configuration deviation against approved baseline snapshots, tracking drift velocity per week and offering single-click realignments.
 4. **Segregation of Duties (SoD) Governance**: Multi-tier operational risk exception lifecycle that mathematically and policy-wise prevents asset owners from approving waivers for their own systems.
 
-```
-+----------------------------------------------------------------------------------------------------+
-|                                      AEGIS ARCHITECTURAL TOPOLOGY                                  |
-+----------------------------------------------------------------------------------------------------+
-|                                                                                                    |
-|    +------------------------------------------------------------------------------------------+    |
-|    |                             AEGIS Web Console (React 18 SPA)                             |    |
-|    |  - Dual-Mode Design System (Obsidian Dark / Slate-50 Light)                               |    |
-|    |  - Real-time Recharts Telemetry | Linear-Style Command Palette (Cmd+K) | Slide-out Drawers  |    |
-|    +--------------------------------------------+---------------------------------------------+    |
-|                                                 | REST / JSON (Bearer JWT + MFA TOTP)              |
-|                                                 v                                                  |
-|    +------------------------------------------------------------------------------------------+    |
-|    |                          Core API Server Gateway (Node.js 20+)                           |    |
-|    |  +--------------------+  +--------------------+  +--------------------+  +--------------------+  |
-|    |  |  Auth & RBAC Engine|  |  Policy Versioning |  |  Scan Coordinator  |  |  Drift Calculation |  |
-|    |  +--------------------+  +--------------------+  +--------------------+  +--------------------+  |
-|    |  +--------------------+  +--------------------+  +--------------------+  +--------------------+  |
-|    |  |  Finding Lifecycle |  |  SoD Exceptions    |  |  Compliance Matrix |  |  Remediation Engine|  |
-|    |  +--------------------+  +--------------------+  +--------------------+  +--------------------+  |
-|    +-------------------+------------------------------------+-------------------+-------------+    |
-|                        |                                    |                   |                  |
-|                        v                                    v                   v                  |
-|    +--------------------------------------+  +---------------------+  +-----------------------+    |
-|    |       PostgreSQL 16 Database         |  | Asynchronous Workers|  | SIEM & Event Bus      |    |
-|    | - 16 Relational Normalized Tables    |  | - Scanner Worker    |  | - JSONL Audit Stream  |    |
-|    | - Transactional Integrity & Cascades |  | - PDF Report Worker |  | - RFC 5424 Syslog Ingest |
-|    | - Immutable Cryptographic Event Log  |  | - Drift Poller      |  | - Webhook Dispatcher  |    |
-|    +--------------------------------------+  +----------+----------+  +-----------------------+    |
-|                                                         |                                          |
-|                                                         v Agentless (SSHv2 / WinRM / API)          |
-|    +------------------------------------------------------------------------------------------+    |
-|    |                                Target Infrastructure Scopes                              |    |
-|    |   Linux (Ubuntu / RHEL)   |   Windows Server 2019/22   |   PostgreSQL DB   |   Kubernetes   |    |
-|    +------------------------------------------------------------------------------------------+    |
-+----------------------------------------------------------------------------------------------------+
-```
+![AEGIS Architectural Topology](diagrams/aegis-scm-architecture.jpg)
 
 ---
 
@@ -68,7 +32,7 @@ To understand how AEGIS achieves enterprise configuration compliance parity, its
 
 **ARCON SCM** is an established commercial security solution providing centralized compliance management, automated risk discovery, baseline deviation alerting, and push-based remediation across heterogeneous enterprise infrastructure.
 
-![ARCON SCM Architecture Blueprint](diagrams/arcon-scm-architecture.svg)
+![ARCON SCM Architecture Blueprint](diagrams/arcon-scm-architecture.jpg)
 
 #### Architectural Layers of ARCON SCM:
 1. **Presentation & Governance Tier**: Enterprise web management console tailored for Security Administrators, IT Operations, External Compliance Auditors, and the CISO / Risk Governance Board.
@@ -162,7 +126,7 @@ graph TD
 
 **AEGIS SCM** takes the proven operational patterns of commercial SCM systems and implements them in a modern, decoupled, cloud-native microservice architecture. It eliminates proprietary hardware locks and vendor silos while providing complete cryptographic transparency, dry-run remediation simulation, and real-time configuration drift surveillance.
 
-![AEGIS SCM Architecture Blueprint](diagrams/aegis-scm-architecture.svg)
+![AEGIS SCM Architecture Blueprint](diagrams/aegis-scm-architecture.jpg)
 
 #### Architectural Layers of AEGIS SCM:
 1. **Presentation Tier (AEGIS Web Console)**: React 18 Single-Page Application (SPA) built with Vite, TypeScript, and Tailwind CSS v4. Features a dual-mode design system (Obsidian Dark and Slate-50 Light), linear-style Command Palette (`Cmd+K`), interactive Recharts telemetry curves, and slide-out finding inspection drawers.
@@ -257,7 +221,7 @@ graph TD
 
 The following diagram and mapping matrix illustrate the structural correspondence between ARCON SCM and AEGIS SCM:
 
-![Architectural Comparison: ARCON SCM vs. AEGIS SCM](diagrams/architectural-comparison.svg)
+![Architectural Comparison: ARCON SCM vs. AEGIS SCM](diagrams/architectural-comparison.jpg)
 
 ```mermaid
 flowchart LR
