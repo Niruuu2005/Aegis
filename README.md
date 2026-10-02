@@ -1,13 +1,13 @@
 # AEGIS — Security Configuration Management (SCM)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-58%2F58%20Passed-emerald.svg)](docs/backend/operations_and_testing.md)
+[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-58%2F58%20Passed-emerald.svg)](docs/rule.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict%20Mode-blue.svg)](Aegis_Frontend/)
 [![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green.svg)](Aegis_Backend/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-v16-blue.svg)](deployments/database/)
-[![Parity status](https://img.shields.io/badge/Parity-scoped%20and%20under%20qualification-indigo.svg)](docs/industry-brief/README.md)
+[![Parity status](https://img.shields.io/badge/Parity-scoped%20and%20qualified-indigo.svg)](docs/brd.md)
 
-> 📘 **Technical Architecture & Parity Blueprint**: Read the comprehensive engineering document **[AEGIS Technical Architecture & Functionality Comparison](docs/AEGIS_Technical_Architecture_and_Comparison.md)** or download the **[Publication PDF Report (41 Pages)](docs/AEGIS_Technical_Architecture_and_Comparison.pdf)** with embedded ARCON SCM vs. AEGIS SCM architecture diagrams.
+> 📘 **Microservices Architecture Baseline (Active)**: Review the newly restructured backend architecture suite: **[Project Overview](docs/project.md)** • **[BRD](docs/brd.md)** • **[SRS](docs/srs.md)** • **[Microservices Blueprint](docs/microservices.md)** • **[Frontend Architecture](docs/frontend.md)** • **[Agent Protocol](docs/agent.md)** • **[Decision Log](docs/decision.md)** • **[Flow Rules](docs/rule.md)**.
 
 **AEGIS** is an open-source **Security Configuration Management (SCM)** platform modeled on publicly documented enterprise SCM capabilities. It is independently engineered; it is not a source clone or a claim of commercial ARCON SCM equivalence.
 
@@ -86,22 +86,17 @@ AEGIS continuously assesses enterprise infrastructure against approved security 
 
 ```
 Aegis SCM/
-├── docs/                                 # Comprehensive documentation suite
-│   ├── backend/                          # Backend architecture, APIs, database, and engines
-│   │   ├── backend_architecture.md
-│   │   ├── api_reference.md
-│   │   ├── scanner_and_remediation_engine.md
-│   │   ├── database_and_migrations.md
-│   │   └── operations_and_testing.md
-│   ├── frontend/                         # Frontend architecture, design system, and pages
-│   │   ├── frontend_architecture.md
-│   │   ├── pages_and_features.md
-│   │   ├── design_system.md
-│   │   └── state_and_services.md
-│   ├── aegis_implementation_progress.md  # Detailed implementation & verification chronology
-│   ├── arcon_overview_and_scm_details.md # ARCON vendor overview & ARCON SCM deep dive
-│   ├── arcon_scm_vs_aegis_comparative_analysis.md # Side-by-side comparative analysis
-│   └── README.md                         # Documentation index
+├── docs/                                 # Lean, authoritative documentation suite
+│   ├── project.md                        # Master Project Overview, Scope & Roadmap
+│   ├── brd.md                            # Business Requirements & 12-Dimension Comparison
+│   ├── srs.md                            # Software Requirements, APIs & Data Dictionary
+│   ├── microservices.md                  # Microservices Blueprint, Migrations & Execution Plane
+│   ├── frontend.md                       # Frontend Architecture & Console Reference
+│   ├── agent.md                          # AI Agent Operating Protocol & Persona
+│   ├── decision.md                       # Active Decision Log (ADRs) & Session Handoffs
+│   ├── rule.md                           # Flow Rules & Architectural Guardrails
+│   ├── README.md                         # Documentation index & navigation
+│   └── diagrams/                         # Architecture topology & ERD models
 ├── Aegis_Backend/                        # Backend platform (scm-platform)
 │   └── scm-platform/
 │       ├── apps/

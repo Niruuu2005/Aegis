@@ -1,0 +1,40 @@
+{
+  "name": "aegis-backend-monorepo",
+  "version": "2.0.0",
+  "description": "AEGIS SCM Microservices Monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=4 apps/*/tests/**/*.test.js packages/*/tests/**/*.test.js",
+    "test:asset": "node --test apps/asset-service/tests/**/*.test.js",
+    "test:policy": "node --test apps/policy-service/tests/**/*.test.js",
+    "test:assessment": "node --test apps/assessment-service/tests/**/*.test.js",
+    "test:orchestrator": "node --test apps/job-orchestrator/tests/**/*.test.js",
+    "test:collector": "node --test apps/collector/tests/**/*.test.js",
+    "test:finding": "node --test apps/finding-service/tests/**/*.test.js",
+    "test:audit": "node --test apps/audit-service/tests/**/*.test.js",
+    "test:messaging": "node --test packages/messaging/tests/**/*.test.js",
+    "test:gateway": "node --test apps/api-gateway/tests/**/*.test.js",
+    "test:cli": "node --test apps/aegis-cli/tests/**/*.test.js",
+    "cli": "node apps/aegis-cli/bin/aegis.js",
+    "start:gateway": "npm --workspace=@aegis/api-gateway start",
+    "start:asset": "npm --workspace=@aegis/asset-service start",
+    "start:policy": "npm --workspace=@aegis/policy-service start",
+    "start:assessment": "npm --workspace=@aegis/assessment-service start",
+    "start:orchestrator": "npm --workspace=@aegis/job-orchestrator start",
+    "start:collector": "npm --workspace=@aegis/collector start",
+    "start:finding": "npm --workspace=@aegis/finding-service start",
+    "start:audit": "npm --workspace=@aegis/audit-service start"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "amqplib": "^2.2.0",
+    "ssh2": "^1.17.0"
+  }
+}

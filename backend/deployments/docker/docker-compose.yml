@@ -1,0 +1,204 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aegis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scm}
+      POSTGRES_DB: ${POSTGRES_DB:-scm}
+    ports:
+      # Port 5433 avoids collisions with default local PostgreSQL (ADR-006)
+      - "${HOST_PG_PORT:-5433}:5432"
+    volumes:
+      - aegis_pg_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scm -d scm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  asset-service:
+    build:
+      context: ../..
+      dockerfile: apps/asset-service/Dockerfile
+    container_name: aegis-asset-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://scm:scm@postgres:5432/asset_db
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: aegis-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  policy-service:
+    build:
+      context: ../..
+      dockerfile: apps/policy-service/Dockerfile
+    container_name: aegis-policy-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      DATABASE_URL: postgres://scm:scm@postgres:5432/policy_db
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  assessment-service:
+    build:
+      context: ../..
+      dockerfile: apps/assessment-service/Dockerfile
+    container_name: aegis-assessment-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3003
+      DATABASE_URL: postgres://scm:scm@postgres:5432/assessment_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  job-orchestrator:
+    build:
+      context: ../..
+      dockerfile: apps/job-orchestrator/Dockerfile
+    container_name: aegis-job-orchestrator
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3004
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3004:3004"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  collector:
+    build:
+      context: ../..
+      dockerfile: apps/collector/Dockerfile
+    container_name: aegis-collector
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3005
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      COLLECTOR_USE_FIXTURES: ${COLLECTOR_USE_FIXTURES:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3005:3005"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  lab-linux:
+    image: rastasheep/ubuntu-sshd:18.04
+    container_name: aegis-lab-linux
+    restart: unless-stopped
+    ports:
+      - "2222:22"
+
+  finding-service:
+    build:
+      context: ../..
+      dockerfile: apps/finding-service/Dockerfile
+    container_name: aegis-finding-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3006
+      DATABASE_URL: postgres://scm:scm@postgres:5432/finding_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3006:3006"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  audit-service:
+    build:
+      context: ../..
+      dockerfile: apps/audit-service/Dockerfile
+    container_name: aegis-audit-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3007
+      DATABASE_URL: postgres://scm:scm@postgres:5432/audit_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3007:3007"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: aegis-api-gateway
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      ASSET_SERVICE_URL: http://asset-service:3001
+      POLICY_SERVICE_URL: http://policy-service:3002
+      ASSESSMENT_SERVICE_URL: http://assessment-service:3003
+      FINDING_SERVICE_URL: http://finding-service:3006
+      AUDIT_SERVICE_URL: http://audit-service:3007
+      FEATURE_AUTH_REQUIRED: ${FEATURE_AUTH_REQUIRED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      # Exposes API Gateway on host port 8081 (ADR-006)
+      - "${HOST_GW_PORT:-8081}:8080"
+    depends_on:
+      asset-service:
+        condition: service_started
+      policy-service:
+        condition: service_started
+      assessment-service:
+        condition: service_started
+      finding-service:
+        condition: service_started
+      audit-service:
+        condition: service_started
+
+volumes:
+  aegis_pg_data:
+    driver: local
