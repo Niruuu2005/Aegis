@@ -1,10 +1,10 @@
 # AEGIS SCM — Phase 1 Technical Report
-## Fleet Access, Interactive Shell Integration & Security Perimeter Enforcement
+## Fleet Discovery, Remote Connectivity, Security Perimeter & JIT Privilege Elevation
 
 > **Document Classification:** Engineering Architecture & Operational Technical Report  
 > **Component:** `@aegis/cli` (`backend/apps/aegis-cli`)  
 > **Target Platform:** Aegis Security Configuration Management (SCM) Microservices  
-> **Status:** Completed, Verified & Qualified (128/128 Monorepo Unit & Integration Tests Passing across 21 Suites)
+> **Status:** Phase 1a/1b/1c documented; supplied PR summary reports 128/128 tests passing across 21 suites
 
 ---
 
@@ -16,40 +16,27 @@ The primary technical objective was to replace cumbersome manual SSH procedures 
 1. **Discovers and categorizes fleet assets** across heterogeneous environments (Linux, Windows, DB, Kubernetes) via the centralized API Gateway.
 2. **Exposes real-time system configuration snapshots and compliance posture** prior to connection establishment.
 3. **Enforces ephemeral credential resolution** through HashiCorp Vault abstractions with mandatory memory-zeroing protocols upon disconnect.
-4. **Secures interactive shell access** (`aegis@<hostname>:~$ `) while strictly guaranteeing a **Zero-Mutation Read-Only Invariant** by blocking all unauthorized write, permission alteration, deletion, and unmanaged root escalation operations.
-5. **Orchestrates automated microservices-driven SCM audits** (`assessment-service`, `policy-service`, `finding-service`, `collector`, `audit-service`) directly from the interactive workbench.
-6. **Phase 1c JIT Privileged Root Access & Elevation Workflow**: Enables authorized root-level deep inspection (e.g., `/etc/shadow`, `/etc/sudoers`, restricted audit logs, kernel security modules) via microservice-governed Just-In-Time (JIT) privilege elevation (`elevate`, `--elevate`), Vault ephemeral checkout, interactive root prompt (`root@<hostname>:~# `), and cryptographic ledger attestation while preserving zero-mutation write guardrails.
+4. **Secures interactive shell access** (`aegis@<hostname>:~$ `) while strictly guaranteeing a **Zero-Mutation Read-Only Invariant** by blocking file mutation, permission alteration, deletion, direct root login, and unmanaged privilege-escalation operations.
+5. **Provides policy-controlled Just-In-Time (JIT) root elevation (Phase 1c)** through the managed `elevate` command. Elevation requires a business justification, Policy Service approval, ephemeral Vault-backed root credentials, auditable activation, and explicit demotion via `drop`/session exit.
+6. **Orchestrates automated microservices-driven SCM audits** (`assessment-service`, `policy-service`, `finding-service`, `collector`, `audit-service`) directly from the interactive workbench.
 
 ---
 
 ### Table of Contents
 
 1. [Architecture & System Topology](#1-architecture--system-topology)
-2. [End-to-End Operational Lifecycle](#2-end-to-end-operational-lifecycle)
+2. [End-to-End Operational Lifecycle (Phase 1a)](#2-end-to-end-operational-lifecycle-phase-1a)
    - [Stage 1: Fleet Discovery & Interactive Search](#stage-1-fleet-discovery--interactive-search)
    - [Stage 2: System Configuration & Security Posture Snapshot](#stage-2-system-configuration--security-posture-snapshot)
    - [Stage 3: Authorization Gate & Vault Handshake](#stage-3-authorization-gate--vault-handshake)
    - [Stage 4: Live Device Shell & SCM Workbench](#stage-4-live-device-shell--scm-workbench)
-3. [Terminal Stream & Transport Engineering](#3-terminal-stream--transport-engineering)
-   - [Resolving Windows Node.js Stream Buffering & Keystroke Leakage](#resolving-windows-nodejs-stream-buffering--keystroke-leakage)
-   - [Dual-Mode Transport Plane: Live SSH2 & Simulated Engine](#dual-mode-transport-plane-live-ssh2--simulated-engine)
-4. [Strict SCM Security Perimeter: The 4 Denied Rights](#4-strict-scm-security-perimeter-the-4-denied-rights)
-   - [Rule 1: Denied File Mutations (Writing to Files)](#rule-1-denied-file-mutations-writing-to-files)
-   - [Rule 2: Denied Permission & ACL Modifications](#rule-2-denied-permission--acl-modifications)
-   - [Rule 3: Denied Deletions & Unlinking](#rule-3-denied-deletions--unlinking)
-   - [Rule 4: Denied Direct Root SSH Login & Privilege Escalation](#rule-4-denied-direct-root-ssh-login--privilege-escalation)
-   - [Incident Interception, Audit Ledger Emission & Cryptographic Chaining](#incident-interception-audit-ledger-emission--cryptographic-chaining)
-5. [Phase 1c: Privileged Root Access & JIT Elevation Flow](#5-phase-1c-privileged-root-access--jit-elevation-flow)
-   - [The Deep SCM Inspection Dilemma](#the-deep-scm-inspection-dilemma)
-   - [Zero-Trust JIT Elevation Architecture & Microservices Sequence](#zero-trust-jit-elevation-architecture--microservices-sequence)
-   - [Interactive Elevated Root Workbench & Dynamic Prompt State](#interactive-elevated-root-workbench--dynamic-prompt-state)
-   - [Preserving the Zero-Mutation Invariant in Root Mode](#preserving-the-zero-mutation-invariant-in-root-mode)
-   - [Privilege Demotion, Ephemeral Zeroing & Ledger Attestation](#privilege-demotion-ephemeral-zeroing--ledger-attestation)
+3. [Phase 1c: JIT Privilege Elevation Workflow](#3-phase-1c-jit-privilege-elevation-workflow)
+4. [Terminal Stream & Transport Engineering (Phase 1b)](#4-terminal-stream--transport-engineering-phase-1b)
+5. [Strict SCM Security Perimeter: The 4 Denied Rights](#5-strict-scm-security-perimeter-the-4-denied-rights)
 6. [Microservices Inspection Pipeline Integration](#6-microservices-inspection-pipeline-integration)
-   - [5-Stage Assessment Execution Flow](#5-stage-assessment-execution-flow)
-   - [Interactive SCM Commands Reference](#interactive-scm-commands-reference)
 7. [Memory Zeroing & Cryptographic Hygiene Protocols](#7-memory-zeroing--cryptographic-hygiene-protocols)
 8. [Verification, Test Suites & Qualification Matrix](#8-verification-test-suites--qualification-matrix)
+9. [Consistency Review & Documentation Corrections](#9-consistency-review--documentation-corrections)
 
 ---
 
@@ -57,85 +44,20 @@ The primary technical objective was to replace cumbersome manual SSH procedures 
 
 The CLI utility resides at `backend/apps/aegis-cli` and operates as an intelligent client interacting with the microservices control plane and the distributed target fleet:
 
-```mermaid
-graph TB
-    subgraph Operator Layer
-        CLI["aegis-cli (bin/aegis.js)"]
-        TERM["TerminalSession (src/ui/terminal.js)"]
-        GUARD["RightsPolicy Engine (src/security/rightsPolicy.js)"]
-        WORKBENCH["ScmWorkbench (src/workbench/scmWorkbench.js)"]
-    end
+![Figure 1.1: Aegis SCM Phase 1 Interactive Operator Interface Architecture, Security Perimeter & JIT Elevation Flow](diagrams/aegis-phase1-cli-flow.jpg)
+*Figure 1.1: Aegis SCM Phase 1 Interactive Operator Interface Architecture, Security Perimeter & JIT Elevation Flow.*
 
-    subgraph Aegis Control Plane (Microservices via Gateway :8081)
-        GW["API Gateway (:8081)"]
-        ASSET_SVC["Asset Service (:3001)"]
-        POLICY_SVC["Policy Service (:3002)"]
-        ASSESS_SVC["Assessment Service (:3003)"]
-        FINDING_SVC["Finding Service (:3006)"]
-        AUDIT_SVC["Audit Service (:3007)"]
-        BROKER["Message Broker (RabbitMQ)"]
-    end
-
-    subgraph Data & Secret Storage
-        VAULT["HashiCorp Vault / Secret Engine (vault://)"]
-        AUDIT_DB[("audit_db (SHA-256 Ledger)")]
-    end
-
-    subgraph Target Execution Plane
-        SSH_TARGET["Live Target Host (e.g. aegis-lab-linux :2222)"]
-        COLLECTOR["Collector Outbound Engine"]
-    end
-
-    CLI --> TERM
-    CLI --> GUARD
-    CLI --> WORKBENCH
-    CLI -->|"HTTP / REST (X-Correlation-ID)"| GW
-
-    GW --> ASSET_SVC
-    GW --> POLICY_SVC
-    GW --> ASSESS_SVC
-    GW --> FINDING_SVC
-    GW --> AUDIT_SVC
-
-    ASSESS_SVC -->|"Publish Scan Jobs"| BROKER
-    BROKER -->|"Lease Jobs"| COLLECTOR
-
-    WORKBENCH -->|"Ephemeral SSH Session"| SSH_TARGET
-    WORKBENCH -->|"Audit Events"| AUDIT_SVC
-    AUDIT_SVC --> AUDIT_DB
-    WORKBENCH -.->|"vault:// credentials"| VAULT
-```
+![Figure 1.2: Aegis SCM Control Plane Microservice Topology and Distributed Target Plane](diagrams/aegis-control-plane-topology.png)
+*Figure 1.2: Aegis SCM Control Plane Microservice Topology and Distributed Target Plane.*
 
 ---
 
-### 2. End-to-End Operational Lifecycle
+### 2. End-to-End Operational Lifecycle (Phase 1a)
 
 The tool implements a deterministic four-stage state machine that guides the user from discovery to active inspection.
 
-```mermaid
-stateDiagram-v2
-    [*] --> FleetDiscovery: Launch aegis-cli
-    FleetDiscovery --> SystemConfig: Select Device (Interactive / Filter)
-    SystemConfig --> ConnectionPrompt: Review Posture & Configuration
-    ConnectionPrompt --> [*]: Reject [n]
-    ConnectionPrompt --> VaultResolution: Confirm [Y]
-    VaultResolution --> SessionInit: Ephemeral Credentials Loaded
-    SessionInit --> SCMWorkbench: SSH Handshake Established
-    state SCMWorkbench {
-        [*] --> CommandLoop
-        CommandLoop --> SecurityGuardrail: Enter Command
-        SecurityGuardrail --> InterceptViolation: Pattern in 4 Denied Rights
-        InterceptViolation --> AuditLedger: Emit SCM_ACCESS_DENIED_VIOLATION
-        InterceptViolation --> CommandLoop: Block Execution
-        SecurityGuardrail --> MicroservicesScan: Command = 'scan'
-        SecurityGuardrail --> LiveShellExec: Allowed Read-Only Command
-        LiveShellExec --> CommandLoop
-        MicroservicesScan --> CommandLoop
-    }
-    SCMWorkbench --> MemoryZeroing: Exit / Disconnect
-    MemoryZeroing --> AuditCommit: Emit SCM_OPERATOR_SESSION_TERMINATED
-    AuditCommit --> [*]
-```
+![Figure 2.1: Deterministic 4-Stage Operational Lifecycle and JIT Elevation State Machine](diagrams/aegis-operational-lifecycle-statemachine.png)
+*Figure 2.1: Deterministic 4-Stage Operational Lifecycle and JIT Elevation State Machine.*
 
 #### Stage 1: Fleet Discovery & Interactive Search
 - **Implementation File:** [`backend/apps/aegis-cli/src/ui/selector.js`](file:///d:/Aegis%20SCM/backend/apps/aegis-cli/src/ui/selector.js) & [`gatewayClient.js`](file:///d:/Aegis%20SCM/backend/apps/aegis-cli/src/client/gatewayClient.js)
@@ -183,8 +105,8 @@ stateDiagram-v2
   1. Prompts the operator with a streamlined confirmation:  
      `Connect to aegis-lab-linux (127.0.0.1:2222)? [Y/n]`
   2. Resolves the credential URI (`vault://...`) into ephemeral runtime authentication parameters.
-  3. Rejects any attempt to resolve credentials bound to user `root` (enforcing Rule 4 with an RFC 7807 403 Forbidden exception).
-  4. Wraps execution within `VaultResolver.withEphemeralCredentials()` to guarantee cryptographic memory erasure upon disconnect.
+  3. Rejects **direct/bootstrap root login** in the ordinary connection path (Rule 4, RFC 7807 403 Forbidden). Phase 1c does not remove this control; it introduces a separate managed JIT elevation path after the least-privilege session is already established.
+  4. Wraps ordinary session credentials within `VaultResolver.withEphemeralCredentials()` to guarantee memory erasure upon disconnect.
 
 #### Stage 4: Live Device Shell & SCM Workbench
 - **Implementation File:** [`backend/apps/aegis-cli/src/workbench/scmWorkbench.js`](file:///d:/Aegis%20SCM/backend/apps/aegis-cli/src/workbench/scmWorkbench.js)
@@ -193,10 +115,87 @@ stateDiagram-v2
   2. Displays the connection banner highlighting active zero-mutation security boundaries.
   3. Spawns an interactive shell prompt: `aegis@<hostname>:~$ `.
   4. Dispatches commands to the SCM inspection suite or passes through safe, read-only system inspection commands (`whoami`, `uname`, `ls`, `ps`, `cat`, `sysctl`, etc.).
+  5. Exposes managed privilege-lifecycle commands: `elevate` enters the Phase 1c policy/Vault workflow; `drop` returns the active identity to `aegis-audit` and clears JIT root material.
 
 ---
 
-### 3. Terminal Stream & Transport Engineering
+### 3. Phase 1c: JIT Privilege Elevation Workflow
+
+Phase 1c adds a **controlled exception path for deep read-only security inspection**. It does **not** permit direct root SSH login and does **not** relax the Zero-Mutation invariant. The operator first establishes the normal least-privilege `aegis-audit` session, then requests JIT elevation through the explicit `elevate` workflow.
+
+#### 3.1 Mandatory Business Justification Gate
+
+The operator invokes:
+
+```text
+aegis@aegis-lab-linux:~$ elevate
+```
+
+A business reason is mandatory. An empty response cancels the request:
+
+```text
+Enter mandatory business justification for root elevation:
+Elevation cancelled: Business justification is mandatory for JIT root access.
+```
+
+A valid request carries the reason forward as elevation-session context, for example:
+
+```text
+Audit of /etc/shadow for CIS compliance
+```
+
+#### 3.2 Three-Stage JIT Authorization and Credential Flow
+
+The demonstrated Phase 1c sequence is:
+
+1. **Policy entitlement verification** - the CLI queries Policy Service through the Gateway and receives a JIT SCM decision for the target asset/tier. The successful terminal flow shows `APPROVED_JIT_SCM` and an elevation UUID.
+2. **Ephemeral root secret checkout** - the CLI resolves the privileged Vault secret associated with the existing target session. In the supplied terminal capture, the resolved path is `linux/lab/ssh-key/root-elevation`. The secret is runtime-only and belongs to the elevation lifecycle rather than the base login lifecycle.
+3. **Transport-session privilege upgrade** - the already-established target session is upgraded into a privileged inspection context. This is materially different from opening a new unmanaged `root@host` SSH connection.
+
+#### 3.3 Elevated Session State
+
+After successful approval, the workbench transitions from:
+
+```text
+aegis@<hostname>:~$
+```
+
+to the visually distinct privileged prompt:
+
+```text
+root@<hostname>:~#
+```
+
+The supplied terminal run reports:
+
+- **Active identity:** `root (UID 0, GID 0)`
+- **Policy gate:** approved by Policy Service for Tier 2 SCM JIT elevation
+- **Audit event:** `SCM_ROOT_PRIVILEGE_ELEVATED`
+- **Deep inspection:** restricted security telemetry such as `/etc/shadow`, `/etc/sudoers`, and restricted audit logs
+- **Zero-Mutation:** still active; file writes, deletes, permission changes, and unmanaged escalation remain blocked
+
+#### 3.4 Demotion and Credential Destruction
+
+`drop` (or session termination) returns the operator to the unprivileged `aegis-audit` identity. The JIT root credential material is cleared from memory and the privilege lifecycle is closed with the corresponding audit event:
+
+```text
+SCM_ROOT_PRIVILEGE_DROPPED
+```
+
+The security invariant therefore becomes:
+
+```text
+Direct / unmanaged root access -> DENIED
+Managed JIT elevation -> business justification -> Policy Service approval -> ephemeral Vault root secret -> deep read-only inspection -> drop -> memory zeroing
+```
+
+#### 3.5 Security Model Reconciliation
+
+Phase 1c changes the interpretation of the fourth denied right. `ROOT_ESCALATION` now means **direct root login and unmanaged escalation are prohibited**. The explicit `elevate` command is a separate, audited control path that may temporarily activate UID 0 only after policy approval. Even in that state, `FILE_WRITE`, `PERMISSION_MODIFY`, and `FILE_DELETE` remain denied.
+
+---
+
+### 4. Terminal Stream & Transport Engineering (Phase 1b)
 
 #### Resolving Windows Node.js Stream Buffering & Keystroke Leakage
 In early iterations, mixing Node.js `readline.emitKeypressEvents(process.stdin)` in raw mode with standard line readers caused unbuffered keystrokes (such as pressing `Y` or arrow keys) to leak directly into standard input, corrupting subsequent prompts on Windows.
@@ -219,7 +218,7 @@ To support both production SSH infrastructure and zero-dependency offline local 
 
 ---
 
-### 4. Strict SCM Security Perimeter: The 4 Denied Rights
+### 5. Strict SCM Security Perimeter: The 4 Denied Rights
 
 In SCM inspection, operators must verify security configuration without modifying or contaminating production state. To protect target environments from accidental configuration drift, privilege abuse, malware execution, or file tampering, `@aegis/cli` implements the **Zero-Mutation Read-Only Invariant** via [`src/security/rightsPolicy.js`](file:///d:/Aegis%20SCM/backend/apps/aegis-cli/src/security/rightsPolicy.js).
 
@@ -264,14 +263,14 @@ In SCM inspection, operators must verify security configuration without modifyin
 #### Rule 4: Denied Direct Root SSH Login & Unmanaged Privilege Escalation
 - **Category:** `ROOT_ESCALATION`
 - **Technical Restrictions:**
-  - **Credential Enforcement:** In `VaultResolver.resolveSecret()` and `SshSession.connect()`, any attempt to authenticate directly as username `root` without Phase 1c JIT authorization is immediately aborted with an RFC 7807 403 Forbidden exception. Operators must authenticate using dedicated least-privilege audit accounts (`aegis-audit`).
-  - **Shell Escalation Enforcement:** Intercepts unmanaged shell commands attempting arbitrary switch-user or backdoor privilege escalation:
+  - **Base-session credential enforcement:** ordinary/direct authentication as username `root` is rejected. Operators establish the session as the least-privilege `aegis-audit` identity.
+  - **Unmanaged shell-escalation enforcement:** direct shell attempts to bypass the JIT workflow are intercepted:
     - `\bsudo\s+(?:su\b|-i\b|-s\b|bash\b|sh\b|zsh\b|csh\b|tcsh\b|\/bin\/bash\b|\/bin\/sh\b)`
     - `\bsu\s+(?:-|root\b|--login\s+root\b)`
     - Bare `su` (`^\s*su\s*$`)
     - `\bsudo\s+-u\s*root\b`
     - `\bdoas\s+(?:su\b|-s\b|bash\b|sh\b)`
-  - **Authorized Elevation Path:** Operators requiring root access for restricted security telemetry must use the microservice-governed `elevate` workflow detailed in [Section 5](#5-phase-1c-privileged-root-access--jit-elevation-flow).
+  - **Managed exception:** `elevate` is not treated as a raw escalation command. It enters the Phase 1c business-justification, Policy Service, Vault, audit, and demotion workflow described above.
 
 #### Incident Interception, Audit Ledger Emission & Cryptographic Chaining
 When a denied command is entered:
@@ -302,116 +301,12 @@ When a denied command is entered:
 
 ---
 
-### 5. Phase 1c: Privileged Root Access & JIT Elevation Flow
-
-#### The Deep SCM Inspection Dilemma
-In enterprise Security Configuration Management (SCM), standard least-privilege accounts (such as `aegis-audit`) cannot read sensitive system configuration files. Essential CIS benchmarks and regulatory compliance checks fail with "Permission denied":
-- **Password Hashes & Aging (`/etc/shadow`):** Critical for auditing SHA-512 rounds, disabled accounts, and empty passwords (e.g. `CIS-LNX-PW-02`).
-- **Privilege Governance (`/etc/sudoers` & `/etc/sudoers.d/*`):** Critical for detecting unmanaged NOPASSWD directives or wildcard escalations (e.g. `CIS-LNX-SUDO-01`).
-- **Audit Trails (`/var/log/audit/audit.log` & `/var/log/secure`):** Required to verify auditd tampering and syscall auditing rules.
-- **Kernel Firewall & Network Controls (`iptables -L -n -v` / `nft list ruleset`):** Restricted to UID 0 (root).
-
-However, traditional unmanaged root logins (e.g., standard SSH as root or shared root passwords) violate zero-trust and SOC2 principles. Phase 1c resolves this dilemma by introducing a **Just-In-Time (JIT) Microservice-Governed Privilege Elevation Workflow**.
-
-#### Zero-Trust JIT Elevation Architecture & Microservices Sequence
-
-The Phase 1c workflow integrates directly with `policy-service`, `vaultResolver`, and `audit-service`:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Operator as SecOps Operator
-    participant CLI as aegis-cli (ScmWorkbench)
-    participant GW as API Gateway (:8081)
-    participant PS as Policy Service (:3002)
-    participant Vault as HashiCorp Vault (vault://)
-    participant AS as Audit Service (:3007)
-    participant SSH as Target Host (aegis-lab-linux)
-
-    Operator->>CLI: Enter 'elevate' or 'elevate <justification>'
-    CLI->>Operator: Prompt for mandatory Business Justification (if not supplied)
-    Operator-->>CLI: "Audit PAM shadow hashes for ticket SEC-9041"
-    
-    rect rgb(240, 248, 255)
-    Note over CLI,PS: Stage 1: Policy Service Authorization Gate
-    CLI->>GW: POST /api/v1/policies/elevation-eligibility
-    GW->>PS: Validate operator role & asset tier eligibility
-    PS-->>CLI: 200 OK: APPROVED_JIT_SCM
-    end
-
-    rect rgb(255, 250, 240)
-    Note over CLI,Vault: Stage 2: Vault Ephemeral Root Secret Checkout
-    CLI->>Vault: resolvePrivilegedRootSecret(vaultUri, { justification, elevationId })
-    Vault-->>CLI: Ephemeral Root Credentials (vaultPath: .../root-elevation)
-    end
-
-    rect rgb(240, 255, 240)
-    Note over CLI,AS: Stage 3: Tamper-Evident Ledger Attestation
-    CLI->>GW: POST /api/v1/audit/events (SCM_ROOT_PRIVILEGE_ELEVATED)
-    GW->>AS: Record event with SHA-256 Merkle chain
-    AS-->>CLI: 201 Created (Chained Sequence N)
-    end
-
-    rect rgb(255, 240, 245)
-    Note over CLI,SSH: Stage 4: Interactive Root Inspection Shell
-    CLI->>SSH: session.elevate({ justification, rootCredentials })
-    CLI-->>Operator: Display Root Elevation Banner & prompt: root@<hostname>:~# 
-    Operator->>CLI: cat /etc/shadow
-    CLI->>SSH: Execute privileged read-only inspection
-    SSH-->>CLI: root:$6$...:19200:0:99999:7:::
-    CLI-->>Operator: Display privileged configuration data
-    end
-
-    rect rgb(245, 245, 245)
-    Note over CLI,Operator: Stage 5: Demotion & Ephemeral Zeroing
-    Operator->>CLI: Enter 'drop' or 'exit'
-    CLI->>Vault: Zero root credentials buffer (username=null, key=null)
-    CLI->>SSH: session.dropPrivilege()
-    CLI->>GW: POST /api/v1/audit/events (SCM_ROOT_PRIVILEGE_DROPPED)
-    CLI-->>Operator: Reverted to unprivileged aegis@<hostname>:~$ 
-    end
-```
-
-#### Interactive Elevated Root Workbench & Dynamic Prompt State
-When root elevation is granted, the workbench dynamically transforms:
-1. **Interactive Prompt:** Transitions from `aegis@<hostname>:~$ ` (green) to bold bright red `root@<hostname>:~# `.
-2. **Elevation Banner:** Renders active elevation metadata, justification, and audit verification.
-3. **Privileged Inspection Capabilities:** Commands previously denied by target permissions (`cat /etc/shadow`, `cat /etc/sudoers`, `cat /var/log/audit/audit.log`) execute cleanly and return authoritative security evidence.
-
-```text
-╔══════════════════════════════════════════════════════════════════════════════╗
-║         ⚡ [PRIVILEGED ROOT ACCESS GRANTED — JIT SCM ELEVATION]              ║
-╚══════════════════════════════════════════════════════════════════════════════╝
-  Active Identity:  root (UID 0, GID 0)
-  Elevation UUID:   elev-mur3t2h7-7i9p
-  Justification:    Emergency security audit of PAM shadow hashes for ticket SEC-9041
-  Policy Gate:      APPROVED by Policy Service (Tier 2 SCM JIT Elevation)
-  Audit Service:    COMMITTED (Event: SCM_ROOT_PRIVILEGE_ELEVATED)
-  Deep Inspection:  UNLOCKED (/etc/shadow, /etc/sudoers, restricted audit logs)
-  Zero-Mutation:    ACTIVE (File write, delete, chmod guardrails remain enforced)
-  Type 'drop' or 'exit' to return to unprivileged audit identity (aegis-audit).
-```
-
-#### Preserving the Zero-Mutation Invariant in Root Mode
-A critical security guarantee of Aegis SCM is that **root access NEVER relaxes the Zero-Mutation Read-Only Invariant**.
-Even when elevated to `root (UID 0)`:
-- ❌ **Writing to files (`FILE_WRITE`):** Attempts to run `echo hacked > /etc/shadow`, `touch /tmp/bad`, or `vi /etc/hosts` are immediately intercepted and blocked.
-- ❌ **Modifying permissions (`PERMISSION_MODIFY`):** Attempts to run `chmod 777 /etc/shadow` or `chown root /tmp` are blocked.
-- ❌ **Deleting files (`FILE_DELETE`):** Attempts to run `rm -rf /var/log` or `unlink` are blocked.
-- Every blocked violation is tagged `ACCESS_DENIED` and committed to the audit ledger.
-
-#### Privilege Demotion, Ephemeral Zeroing & Ledger Attestation
-When the operator finishes deep inspection:
-1. Typing `drop`, `exit-root`, or `exit` demotes the session back to `aegis-audit`.
-2. The memory zeroing protocol cleanses `rootCredentials` (clearing `username`, `privateKey`, `passphrase`, `vaultPath`, `justification`).
-3. An `SCM_ROOT_PRIVILEGE_DROPPED` event is dispatched to `audit-service`.
-4. The prompt returns to `aegis@<hostname>:~$ `.
-
----
-
 ### 6. Microservices Inspection Pipeline Integration
 
 The CLI connects directly to the Aegis SCM microservices cluster via the API Gateway reverse proxy (`http://localhost:8081`).
+
+![Figure 6.1: Aegis SCM Distributed Microservices Cluster & Asynchronous Inspection Pipeline](diagrams/scm-microservices-topology.jpg)
+*Figure 6.1: Aegis SCM Distributed Microservices Cluster & Asynchronous Inspection Pipeline.*
 
 #### 5-Stage Assessment Execution Flow
 When the operator executes `scan` (or runs `aegis --mode scan`), the tool executes a synchronized 5-stage inspection:
@@ -455,6 +350,8 @@ When the operator executes `scan` (or runs `aegis --mode scan`), the tool execut
 | `sysctl <param>` | Inspects kernel configuration parameter | Target SSH Transport (`sysctl`) |
 | `remediate <ctrl>` | Previews dry-run Ansible remediation playbook without modifying state | Local Template Engine |
 | `history` | Displays session command history and SHA-256 integrity digests | Local Session Log |
+| `elevate` | Requests policy-governed JIT root inspection; requires business justification, policy entitlement, ephemeral Vault root secret, and audit event | `policy-service`, Vault resolver, `audit-service`, target session transport |
+| `drop` | Ends JIT root inspection, restores `aegis-audit`, zeros privileged material, and records demotion | Vault resolver, `audit-service`, target session transport |
 | `exit` / `quit` | Closes channel, zeros memory credentials, and commits session log | `audit-service` (`POST /api/v1/audit/events`) |
 
 ---
@@ -462,7 +359,7 @@ When the operator executes `scan` (or runs `aegis --mode scan`), the tool execut
 ### 7. Memory Zeroing & Cryptographic Hygiene Protocols
 
 To comply with **Golden Rule 5 (Ephemeral Secrets & Immediate Memory Zeroing)**, runtime credentials resolved from Vault are strictly guarded:
-- Credentials exist only within the ephemeral closure of `VaultResolver.withEphemeralCredentials(vaultUri, async (creds) => { ... })` and `VaultResolver.withEphemeralRootCredentials(vaultUri, options, async (creds) => { ... })`.
+- Credentials exist only within the ephemeral closure of `VaultResolver.withEphemeralCredentials(vaultUri, async (creds) => { ... })`.
 - In the `finally` block of the resolver:
   ```javascript
   finally {
@@ -471,12 +368,12 @@ To comply with **Golden Rule 5 (Ephemeral Secrets & Immediate Memory Zeroing)**,
       creds.privateKey = null;
       creds.passphrase = null;
       creds.vaultPath = null;
-      creds.justification = null;
     }
     logger.debug('CLI ephemeral credentials safely zeroed from memory buffer.');
   }
   ```
 - No plaintext passwords, SSH keys, or access tokens are ever written to disk, cached in dotfiles, or persisted in process state.
+- Phase 1c applies the same lifecycle discipline to the JIT root secret: it exists only for the elevation window and is cleared on `drop` or disconnect.
 
 ---
 
@@ -488,20 +385,15 @@ The implementation was qualified across unit, integration, and end-to-end regres
 | :--- | :--- | :---: |
 | **`cli.test.js` (UI Colors & Table)** | Unicode width calculation, ANSI escaping, and responsive padding. | **PASS** |
 | **`cli.test.js` (VaultResolver)** | Vault URI validation (`vault://`), ephemeral lifecycle, and Rule 5 memory zeroing. | **PASS** |
-| **`cli.test.js` (Root Login Rejection)** | Rejection of unmanaged `username: 'root'` at resolver with RFC 7807 403 Forbidden. | **PASS** |
-| **`cli.test.js` (SSH Session & Root Block)** | Live and simulation transport switching; immediate error if unmanaged root user attempts connection. | **PASS** |
+| **`cli.test.js` (Root Login Rejection)** | Rejection of `username: 'root'` at resolver with RFC 7807 403 Forbidden. | **PASS** |
+| **`cli.test.js` (SSH Session & Root Block)** | Live and simulation transport switching; immediate error if root user attempts connection. | **PASS** |
 | **`cli.test.js` (Denied Right 1: File Write)** | Verification that `echo >`, `cat >>`, `touch`, `cp`, `mv`, `nano`, `vi`, `sed -i` are blocked. | **PASS** |
 | **`cli.test.js` (Denied Right 2: Permissions)** | Verification that `chmod`, `chown`, `chgrp`, `setfacl`, `chattr`, `icacls`, `attrib` are blocked. | **PASS** |
 | **`cli.test.js` (Denied Right 3: Deletions)** | Verification that `rm`, `rmdir`, `unlink`, `shred`, `wipe`, `del` are blocked. | **PASS** |
-| **`cli.test.js` (Denied Right 4: Root Escalation)** | Verification that unmanaged `sudo su`, `su -`, `su root`, `sudo -i`, `sudo bash/sh` are blocked. | **PASS** |
+| **`cli.test.js` (Denied Right 4: Root Escalation)** | Verification that `sudo su`, `su -`, `su root`, `sudo -i`, `sudo bash/sh` are blocked. | **PASS** |
 | **`cli.test.js` (Read-Only Inspection Allowed)** | Validation that `whoami`, `cat`, `grep`, `ps`, `ls`, `sysctl`, `df -h` are permitted. | **PASS** |
 | **`cli.test.js` (Workbench Access Denied)** | Verification of `ACCESS_DENIED` status tagging, command history hashing, and audit logging. | **PASS** |
 | **`cli.test.js` (Microservices Assessment)** | Full execution of `triggerAssessmentScan`, `getPolicies`, `getDrift`, and `emitAuditEvent`. | **PASS** |
-| **`cli.test.js` (Phase 1c: Vault Root Escalation)** | Enforces mandatory justification, resolves ephemeral root secret, and zeroes memory buffer. | **PASS** |
-| **`cli.test.js` (Phase 1c: Gateway Elevation)** | Microservices Policy Gate check, `SCM_ROOT_PRIVILEGE_ELEVATED` and `SCM_ROOT_PRIVILEGE_DROPPED` chaining. | **PASS** |
-| **`cli.test.js` (Phase 1c: Zero-Mutation in Root)** | Guarantees file write, delete, and chmod violations remain strictly blocked even under root elevation. | **PASS** |
-| **`cli.test.js` (Phase 1c: Privileged File Access)** | Unlocks `/etc/shadow`, `/etc/sudoers`, `/var/log/audit/audit.log` when elevated; blocks when unprivileged. | **PASS** |
-| **`cli.test.js` (Phase 1c: Workbench Workflow)** | Full `elevate` execution, dynamic prompt switch (`root@...:~# `), privileged checks, and `drop` demotion. | **PASS** |
 | **Monorepo Microservices Test Suites (18 suites)** | `asset-service`, `policy-service`, `assessment-service`, `job-orchestrator`, `collector`, `finding-service`, `audit-service`, `api-gateway`, `@aegis/contracts`, `@aegis/logger`, `@aegis/messaging`. | **PASS** |
 
 #### Test Execution Summary
@@ -516,16 +408,30 @@ npm test
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6413.4391
 ```
+
+> **Verification note:** the 128/128 tests and 21-suite totals are taken from the supplied Phase 1a/1b/1c PR summary. The exact new Phase 1c test names/output were not included in the source materials provided for this documentation update.
+
+---
+
+### 9. Consistency Review & Documentation Corrections
+
+This update reconciles the original Phase 1a/1b report with the supplied Phase 1c terminal evidence and PR summary:
+
+1. **Root-control semantics:** the previous phrase “root escalation is denied” is narrowed to **direct/unmanaged root escalation is denied**. `elevate` is a distinct managed JIT workflow.
+2. **Zero-Mutation under root:** Phase 1c unlocks additional read visibility, not mutation authority. File writes, permission changes, and deletions remain prohibited in the elevated shell.
+3. **Credential lifecycle:** the base audit credential and JIT root credential are separate ephemeral lifecycles. The JIT secret is destroyed on `drop` or disconnect.
+4. **Audit terminology:** the supported material demonstrates a tamper-evident **SHA-256 chained audit ledger**. This report deliberately does not claim a Merkle-tree or blockchain implementation because no implementation evidence for those specific structures was supplied.
+5. **Verification totals:** the earlier report contained 123 tests across 20 suites; the supplied PR summary updates the project total to 128 tests across 21 suites.
+
 
 ---
 
 ### Conclusion & Phase 1 Deliverables Sign-off
 
-Phase 1 establishes a secure, robust foundation for the Aegis SCM Fleet CLI. SecOps operators now have interactive shell access to all fleet devices with:
-- Zero credential persistence on client machines.
-- Guaranteed zero-mutation read-only safety via automated regex interception.
-- Full cryptographic traceability committed to the tamper-evident audit ledger.
-- Seamless end-to-end integration into the Aegis microservices architecture.
-- Full Phase 1c Just-In-Time (JIT) root privilege elevation for deep configuration inspection under strict policy governance.
+Phase 1 establishes a secure foundation for the Aegis SCM Fleet CLI across three coordinated capabilities:
+- **Phase 1a:** fleet discovery, posture-first authorization, and least-privilege interactive inspection.
+- **Phase 1b:** protocol-separated connectivity across the control plane, message broker, Vault abstraction, and target transport plane.
+- **Phase 1c:** policy-approved JIT root inspection with mandatory business justification, ephemeral privileged credentials, explicit audit events, and deterministic demotion.
+
+Across all three phases, the Zero-Mutation invariant remains active: root visibility may expand for authorized deep inspection, but write, permission-modification, deletion, and unmanaged escalation operations remain blocked. Audit records remain SHA-256 chained and credentials are memory-scoped rather than persistently stored.

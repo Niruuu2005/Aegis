@@ -1,6 +1,7 @@
 import { app } from './app.js';
-import { runMigrations, close as closeDb } from './db/index.js';
-import { createBrokerClient } from '@aegis/messaging';
+import { runMigrations, close as closeDb, query } from './db/index.js';
+import { cronScheduler } from './scheduler/cronScheduler.js';
+import { createBrokerClient, Topology } from '@aegis/messaging';
 import { createLogger } from '@aegis/logger';
 
 const logger = createLogger('assessment-service:main');
@@ -18,12 +19,39 @@ async function start() {
     });
     app.locals.brokerClient = brokerClient;
 
+    // 3. Subscribe to scan results to advance job lifecycle to COMPLETED
+    if (brokerClient.channel) {
+      await brokerClient.channel.consume(Topology.QUEUE_SCAN_RESULTS, async (msg) => {
+        if (!msg) return;
+        try {
+          const envelope = JSON.parse(msg.content.toString());
+          const jobId = envelope.jobId || envelope.assessmentId;
+          if (jobId) {
+            await query(`
+              UPDATE scan_jobs
+              SET status = 'COMPLETED', completed_at = NOW(), updated_at = NOW()
+              WHERE id = $1 AND status != 'COMPLETED'
+            `, [jobId]);
+            logger.info('Marked scan job as COMPLETED upon evidence reception', { jobId });
+          }
+          brokerClient.channel.ack(msg);
+        } catch (err) {
+          logger.warn('Failed to update scan job on result reception', { error: err.message });
+        }
+      });
+      logger.info('Assessment Service subscribed to scan results queue');
+    }
+
+    // 4. Start recurring cron schedule poller (Domain 4.14)
+    cronScheduler.start(brokerClient, parseInt(process.env.CRON_POLL_INTERVAL_MS || '60000', 10));
+
     const server = app.listen(PORT, '0.0.0.0', () => {
       logger.info(`Assessment Service listening on port ${PORT}`, { port: PORT });
     });
 
     const shutdown = async (signal) => {
       logger.info(`Received ${signal}. Shutting down gracefully...`);
+      cronScheduler.stop();
       server.close(async () => {
         logger.info('HTTP server closed.');
         try {

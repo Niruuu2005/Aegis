@@ -142,6 +142,12 @@ Only configuration, credentials, network topologies, and replica counts vary bet
 - **Role:** Append-only cryptographic ledger of all administrative events, authentication actions, policy adjustments, and scan executions.
 - **Data Store:** `audit_db` (PostgreSQL).
 
+### 3.9 `remediation-service`
+- **Role:** Closed-loop automated remediation engine orchestrating security fix lifecycles. Compiles idempotent playbooks (Ansible, Bash, PowerShell), requires explicit two-person approvals for Tier 0/1 assets, captures pre-flight target state snapshots with automatic inverse rollback scripts, dispatches jobs over RabbitMQ (`scm.remediation.jobs`), and triggers post-remediation verification assessments.
+- **Port:** `3008` (internal; exposed via Gateway at `/api/v1/remediations`).
+- **Data Store:** `remediation_db` (PostgreSQL on port `5433`).
+- **Dependencies:** API Gateway, RabbitMQ Broker (`scm.remediation.*`), HashiCorp Vault (`@aegis/vault-client` on port `8200`).
+
 ---
 
 ## 4. Service Ownership & Data Isolation Rule
@@ -159,6 +165,8 @@ Asset Svc       ──▶ asset_db
 Policy Svc      ──▶ policy_db
 Assessment Svc  ──▶ assessment_db
 Finding Svc     ──▶ finding_db
+Audit Svc       ──▶ audit_db
+Remediation Svc ──▶ remediation_db
 ```
 
 - Services must never execute direct cross-database SQL queries or cross-service schema joins.

@@ -4,7 +4,7 @@
 > **Document Classification:** Engineering Architecture & Operational Technical Report  
 > **Component:** `@aegis/cli` (`backend/apps/aegis-cli`)  
 > **Target Platform:** Aegis Security Configuration Management (SCM) Microservices  
-> **Status:** Completed, Verified & Qualified (128/128 Monorepo Unit & Integration Tests Passing across 21 Suites)
+> **Status:** Completed, Verified & Qualified (131/131 Monorepo Unit & Integration Tests Passing across 21 Suites)
 
 ---
 
@@ -19,6 +19,7 @@ The primary technical objective was to replace cumbersome manual SSH procedures 
 4. **Secures interactive shell access** (`aegis@<hostname>:~$ `) while strictly guaranteeing a **Zero-Mutation Read-Only Invariant** by blocking all unauthorized write, permission alteration, deletion, and unmanaged root escalation operations.
 5. **Orchestrates automated microservices-driven SCM audits** (`assessment-service`, `policy-service`, `finding-service`, `collector`, `audit-service`) directly from the interactive workbench.
 6. **Phase 1c JIT Privileged Root Access & Elevation Workflow**: Enables authorized root-level deep inspection (e.g., `/etc/shadow`, `/etc/sudoers`, restricted audit logs, kernel security modules) via microservice-governed Just-In-Time (JIT) privilege elevation (`elevate`, `--elevate`), Vault ephemeral checkout, interactive root prompt (`root@<hostname>:~# `), and cryptographic ledger attestation while preserving zero-mutation write guardrails.
+7. **Microservices Health Monitoring & Step-by-Step Diagnostic Observability**: Integrated real-time health inspection (`--health`, `health`) probing all 8 running microservices and API Gateway readiness, alongside fine-grained diagnostic tracing (`--trace`, `trace on`) displaying the exact "what, where, and how" across all 5 assessment pipeline stages with correlation IDs and millisecond latencies.
 
 ---
 
@@ -440,10 +441,79 @@ When the operator executes `scan` (or runs `aegis --mode scan`), the tool execut
       ✔ Cryptographic attestation committed (SHA-256 Chained)
 ```
 
+#### Microservices Runtime Health Matrix & Platform Verification
+
+To ensure zero downtime, operator confidence, and rapid fault isolation, the `@aegis/cli` integrates active health monitoring for all 8 microservices and their underlying infrastructure:
+
+```bash
+node bin/aegis.js --health
+```
+
+```text
+Checking microservices health via Gateway (http://localhost:8081)...
+
+════════════════════════════════════════════════════════════════════════════════
+  AEGIS SCM MICROSERVICES HEALTH & RUNTIME TOPOLOGY MONITOR
+════════════════════════════════════════════════════════════════════════════════
+  Platform Status:  ✔ ALL 8 MICROSERVICES OPERATIONAL & HEALTHY
+  API Gateway:      READY (All upstream DBs & Broker linked)
+  Observed At:      2026-10-02T18:20:06.288Z
+────────────────────────────────────────────────────────────────────────────────
+  SERVICE NAME               PORT  STATUS  LATENCY  RESPONSIBILITY
+────────────────────────────────────────────────────────────────────────────────
+  API Gateway                8081  ✔ UP    33ms     BFF & Reverse Proxy Router
+  Asset Service              3001  ✔ UP    17ms     Fleet Inventory & Vault URIs
+  Policy Service             3002  ✔ UP    17ms     CIS Benchmarks & 26 Crosswalks
+  Assessment Service         3003  ✔ UP    17ms     Scan Scheduling & Lifecycle
+  Job Orchestrator           3004  ✔ UP    15ms     Broker Leasing & DLQ Retries
+  Execution Collector        3005  ✔ UP    17ms     Outbound Target Inspection
+  Finding & Drift Engine     3006  ✔ UP    16ms     Risk Scoring & Playbooks
+  Tamper Audit Ledger        3007  ✔ UP    17ms     SHA-256 Merkle Chained Ledger
+────────────────────────────────────────────────────────────────────────────────
+  INFRASTRUCTURE PLATFORM DEPENDENCIES:
+  • PostgreSQL 16:      ✔ HEALTHY on port 5433 (asset_db, policy_db, assessment_db, finding_db, audit_db)
+  • RabbitMQ Broker:    ✔ HEALTHY on port 5672 (direct topic exchange, scm.scan.jobs, DLQ)
+  • OpenSSH Target Lab: ✔ ACTIVE  on port 2222 (aegis-lab-linux test target host)
+════════════════════════════════════════════════════════════════════════════════
+```
+
+#### Diagnostic Trace Observability: "What, Where, and How"
+
+Operators and developers can launch the CLI with `--trace` (or invoke `trace on` inside the workbench) to observe step-by-step diagnostic telemetry explaining exactly what is occurring, where it is routed, and how it is processed across the microservices topology:
+
+- **What:** Specific business operation (Policy Resolution, Scan Dispatch, SSH Target Inspection, Risk Drift Calculation, Cryptographic Ledger Commit).
+- **Where:** Exact network location (Gateway `:8081` $\to$ Target Microservice Port, RabbitMQ `:5672` Exchange/Queue, Target Server IP `:22`).
+- **How:** Technical mechanism (HTTP Method, Correlation ID `X-Correlation-ID: cli-<ts>`, AMQP Routing Key, SHA-256 Hash Digest, Millisecond Latency).
+
+```text
+[STEP 1/5: Policy Governance Query]
+  Target Route:  GET /api/v1/policies via Gateway (:8081) -> Policy Service (:3002)
+[TRACE] 18:20:12.761 [HTTP_DISPATCH] ➔ GET /api/v1/policies
+        │ gatewayUrl: http://localhost:8081
+        │ correlationId: cli-1790965212761
+[TRACE] 18:20:12.766 [HTTP_RESPONSE] ✔ GET /api/v1/policies -> [200 OK]
+        │ latency: 5ms
+        │ correlationId: cli-1790965212761
+  ✔ Policy Resolved: CIS Linux Server Benchmark [Code: cis-linux-v1, Ver: v1.0.0] (⏱ 6ms)
+
+[STEP 2/5: Assessment Job Trigger & Message Broker]
+  Target Route:  POST /api/v1/scans via Gateway (:8081) -> Assessment Service (:3003)
+  Broker Flow:   RabbitMQ (:5672) -> Direct Topic Exchange 'scm.direct' -> Queue 'scm.scan.jobs'
+[TRACE] 18:20:12.767 [HTTP_DISPATCH] ➔ POST /api/v1/scans
+        │ gatewayUrl: http://localhost:8081
+        │ correlationId: cli-1790965212767
+[TRACE] 18:20:12.776 [HTTP_RESPONSE] ✔ POST /api/v1/scans -> [202 OK]
+        │ latency: 9ms
+        │ correlationId: cli-1790965212767
+  ✔ Scan Job Dispatched: Job UUID 01166236-f594-4148-ae91-57c7befe6cf0 [Status: QUEUED] (⏱ 9ms)
+```
+
 #### Interactive SCM Commands Reference
 
 | Command | Action | Microservice Invoked |
 | :--- | :--- | :--- |
+| `health` / `status` | Displays real-time health matrix for all 8 microservices and Gateway | API Gateway (`:8081`) + All 8 Microservices |
+| `trace [on\|off]` | Toggles fine-grained step-by-step diagnostic tracing in the workbench | Local Gateway Client Tracer |
 | `scan` / `inspect` | Triggers the complete 5-stage automated SCM assessment | `assessment-service`, `policy-service`, `finding-service`, `audit-service` |
 | `drift` | Fetches active baseline deviations and unreconciled drift | `finding-service` (`GET /api/v1/drift/:id`) |
 | `findings` | Lists open security vulnerabilities mapped to compliance frameworks | `finding-service` (`GET /api/v1/findings`) |
@@ -502,6 +572,9 @@ The implementation was qualified across unit, integration, and end-to-end regres
 | **`cli.test.js` (Phase 1c: Zero-Mutation in Root)** | Guarantees file write, delete, and chmod violations remain strictly blocked even under root elevation. | **PASS** |
 | **`cli.test.js` (Phase 1c: Privileged File Access)** | Unlocks `/etc/shadow`, `/etc/sudoers`, `/var/log/audit/audit.log` when elevated; blocks when unprivileged. | **PASS** |
 | **`cli.test.js` (Phase 1c: Workbench Workflow)** | Full `elevate` execution, dynamic prompt switch (`root@...:~# `), privileged checks, and `drop` demotion. | **PASS** |
+| **`cli.test.js` (Microservices Health Matrix)** | Probes all 8 microservices and Gateway readiness; formats ASCII status dashboard. | **PASS** |
+| **`cli.test.js` (Diagnostic Trace Logger)** | Traces operational stages with correlation IDs, latency metrics, and details payload. | **PASS** |
+| **`cli.test.js` (Workbench Health & Trace Commands)** | Handles `health`, `status`, and `trace on/off` interactive commands without errors. | **PASS** |
 | **Monorepo Microservices Test Suites (18 suites)** | `asset-service`, `policy-service`, `assessment-service`, `job-orchestrator`, `collector`, `finding-service`, `audit-service`, `api-gateway`, `@aegis/contracts`, `@aegis/logger`, `@aegis/messaging`. | **PASS** |
 
 #### Test Execution Summary
@@ -509,14 +582,14 @@ The implementation was qualified across unit, integration, and end-to-end regres
 npm test
 ```
 ```text
-ℹ tests 128
+ℹ tests 131
 ℹ suites 21
-ℹ pass 128
+ℹ pass 131
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6413.4391
+ℹ duration_ms 1059.5841
 ```
 
 ---

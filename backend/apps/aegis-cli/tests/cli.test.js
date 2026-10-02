@@ -566,5 +566,122 @@ describe('AEGIS SCM CLI — Unit & Integration Test Suite', () => {
 
       await session.disconnect();
     });
+
+    test('GatewayClient probes microservices health and renders dashboard table', async () => {
+      const client = new GatewayClient('http://127.0.0.1:59998');
+      const health = await client.getMicroservicesHealth();
+      assert.ok(health);
+      assert.ok(typeof health.gatewayReady === 'boolean');
+      assert.ok(Array.isArray(health.services));
+      assert.ok(typeof health.overallStatus === 'string');
+      assert.equal(typeof health.totalServices, 'number');
+
+      const dashboard = client.formatHealthDashboard(health);
+      assert.ok(typeof dashboard === 'string');
+      assert.ok(dashboard.includes('AEGIS SCM MICROSERVICES HEALTH'));
+      assert.ok(dashboard.includes('Asset Service'));
+      assert.ok(dashboard.includes('Policy Service'));
+      assert.ok(dashboard.includes('Job Orchestrator'));
+      assert.ok(dashboard.includes('Finding & Drift Engine'));
+      assert.ok(dashboard.includes('Tamper Audit Ledger'));
+      assert.ok(dashboard.includes('Remediation Engine'));
+    });
+
+    test('GatewayClient trace logger records and outputs operational stages', () => {
+      const client = new GatewayClient('http://127.0.0.1:59998');
+      // Should execute cleanly without throwing
+      client.trace('TEST_STAGE', 'Verifying trace output', { key: 'value', count: 1 });
+    });
+
+    test('GatewayClient remediation plan API methods handle offline fallback cleanly', async () => {
+      const client = new GatewayClient('http://127.0.0.1:59998');
+      const plans = await client.getRemediationPlans();
+      assert.ok(Array.isArray(plans));
+    });
+
+    test('ScmWorkbench handles health and trace toggle commands', async () => {
+      const mockAsset = {
+        id: '00000000-0000-0000-0000-000000000001',
+        hostname: 'aegis-lab-linux',
+        ipAddress: '127.0.0.1',
+        port: 2222,
+        credentialRef: 'vault://linux/lab/ssh'
+      };
+
+      const session = new SshSession(mockAsset, {});
+      await session.connect();
+      const workbench = new ScmWorkbench(mockAsset, session);
+
+      // Test 'health' / 'status' command
+      const healthRes = await workbench.handleCommand('health');
+      assert.equal(healthRes, true);
+
+      // Test 'trace on' and 'trace off'
+      const traceOnRes = await workbench.handleCommand('trace on');
+      assert.equal(traceOnRes, true);
+
+      const traceOffRes = await workbench.handleCommand('trace off');
+      assert.equal(traceOffRes, true);
+
+      await session.disconnect();
+    });
+
+    test('GatewayClient discovery and CMDB methods handle offline fallback cleanly', async () => {
+      const client = new GatewayClient('http://127.0.0.1:59998');
+      
+      const cloudRes = await client.discoverCloud({ provider: 'aws' });
+      assert.ok(cloudRes.discoveredCount >= 2);
+
+      const k8sRes = await client.discoverK8s({ clusterName: 'test-cluster' });
+      assert.ok(k8sRes.discoveredCount >= 3);
+
+      const appRes = await client.registerAppliance({ hostname: 'fw01' });
+      assert.equal(appRes.assetType, 'network_appliance');
+
+      const pruneRes = await client.reconcileLifecycle({ maxAgeHours: 24, dryRun: true });
+      assert.equal(pruneRes.dryRun, true);
+
+      const cmdbRes = await client.syncCmdb({ system: 'servicenow', direction: 'import' });
+      assert.equal(cmdbRes.status, 'COMPLETED');
+      assert.equal(cmdbRes.checksum.length, 64);
+
+      const history = await client.getCmdbSyncHistory();
+      assert.ok(Array.isArray(history));
+    });
+
+    test('ScmWorkbench handles discover, cmdb, and prune interactive commands', async () => {
+      const mockAsset = {
+        id: '00000000-0000-0000-0000-000000000001',
+        hostname: 'aegis-lab-linux',
+        ipAddress: '127.0.0.1',
+        port: 2222,
+        credentialRef: 'vault://linux/lab/ssh'
+      };
+
+      const session = new SshSession(mockAsset, {});
+      await session.connect();
+      const workbench = new ScmWorkbench(mockAsset, session);
+
+      // Test 'discover cloud' and 'discover k8s'
+      const discCloud = await workbench.handleCommand('discover cloud aws');
+      assert.equal(discCloud, true);
+
+      const discK8s = await workbench.handleCommand('discover k8s');
+      assert.equal(discK8s, true);
+
+      // Test 'cmdb sync' and 'cmdb history'
+      const cmdbSync = await workbench.handleCommand('cmdb sync servicenow');
+      assert.equal(cmdbSync, true);
+
+      const cmdbHist = await workbench.handleCommand('cmdb history');
+      assert.equal(cmdbHist, true);
+
+      // Test 'prune --dry-run'
+      const pruneCmd = await workbench.handleCommand('prune 24 --dry-run');
+      assert.equal(pruneCmd, true);
+
+      await session.disconnect();
+    });
   });
 });
+

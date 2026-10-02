@@ -21,6 +21,9 @@ import { ComplianceMatrixPage } from './components/pages/ComplianceMatrixPage';
 import { ExceptionsPage } from './components/pages/ExceptionsPage';
 import { ReportsPage } from './components/pages/ReportsPage';
 import { AuditLogPage } from './components/pages/AuditLogPage';
+import { RemediationsPage } from './components/pages/RemediationsPage';
+import { MeshTopologyPage } from './components/pages/MeshTopologyPage';
+import { TracingPage } from './components/pages/TracingPage';
 import { CommandPalette } from './components/common/CommandPalette';
 import { ArrowLeft } from 'lucide-react';
 
@@ -32,6 +35,9 @@ const pagePermissions: Record<PageId, string[]> = {
   scans: ['scan.read'],
   findings: ['finding.read'],
   drift: ['asset.read', 'finding.read'],
+  remediations: ['finding.read'],
+  'mesh-topology': ['asset.read'],
+  tracing: ['audit.read'],
   'compliance-matrix': ['report.read', 'policy.read'],
   exceptions: ['exception.read'],
   reports: ['report.read'],
@@ -131,6 +137,12 @@ const MainApp: React.FC = () => {
         return <FindingsPage />;
       case 'drift':
         return <DriftMonitoringPage />;
+      case 'remediations':
+        return <RemediationsPage />;
+      case 'mesh-topology':
+        return <MeshTopologyPage />;
+      case 'tracing':
+        return <TracingPage />;
       case 'compliance-matrix':
         return <ComplianceMatrixPage />;
       case 'exceptions':

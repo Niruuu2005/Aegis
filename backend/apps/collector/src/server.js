@@ -17,9 +17,10 @@ async function start() {
     app.locals.brokerClient = brokerClient;
     app.locals.collectorService = collectorService;
 
-    // Start consuming dispatched scan jobs
+    // Start consuming dispatched collector jobs from orchestrator mesh
     if (brokerClient.channel) {
-      await brokerClient.channel.consume(Topology.QUEUE_SCAN_JOBS, async (msg) => {
+      const queueToConsume = process.env.COLLECTOR_QUEUE || Topology.QUEUE_COLLECTOR_JOBS;
+      await brokerClient.channel.consume(queueToConsume, async (msg) => {
         if (!msg) return;
         try {
           const job = JSON.parse(msg.content.toString());
@@ -31,7 +32,7 @@ async function start() {
         }
       });
       collectorService.isListening = true;
-      logger.info('Collector subscribed to scan job queue');
+      logger.info(`Collector subscribed to queue: ${queueToConsume}`);
     }
 
     const server = app.listen(PORT, '0.0.0.0', () => {

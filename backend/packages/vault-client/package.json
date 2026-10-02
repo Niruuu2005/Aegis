@@ -1,0 +1,14 @@
+{
+  "name": "@aegis/vault-client",
+  "version": "1.0.0",
+  "description": "AEGIS SCM Shared Production HashiCorp Vault Client with Ephemeral Memory Zeroing",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "@aegis/contracts": "*",
+    "@aegis/logger": "*"
+  }
+}

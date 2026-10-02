@@ -12,6 +12,7 @@
     "@aegis/contracts": "*",
     "@aegis/logger": "*",
     "@aegis/messaging": "*",
+    "@aegis/vault-client": "*",
     "express": "^4.21.0",
     "ssh2": "^1.15.0"
   },

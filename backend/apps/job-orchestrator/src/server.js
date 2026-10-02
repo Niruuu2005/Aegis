@@ -1,5 +1,5 @@
 import { app } from './app.js';
-import { createBrokerClient } from '@aegis/messaging';
+import { createBrokerClient, Topology } from '@aegis/messaging';
 import { OrchestratorService } from './services/orchestratorService.js';
 import { createLogger } from '@aegis/logger';
 
@@ -15,6 +15,24 @@ async function start() {
 
     const orchestratorService = new OrchestratorService(brokerClient);
     await orchestratorService.start();
+
+    // Subscribe to scan results to release leases and decrement zone concurrency
+    if (brokerClient.channel) {
+      await brokerClient.channel.consume(Topology.QUEUE_SCAN_RESULTS, async (msg) => {
+        if (!msg) return;
+        try {
+          const resultEnvelope = JSON.parse(msg.content.toString());
+          const jobId = resultEnvelope.jobId || resultEnvelope.evidence?.jobId;
+          if (jobId) {
+            orchestratorService.releaseLease(jobId);
+          }
+          brokerClient.channel.ack(msg);
+        } catch (err) {
+          logger.warn('Failed to process scan result in orchestrator', { error: err.message });
+        }
+      });
+      logger.info('Orchestrator subscribed to scan results queue for lease lifecycle');
+    }
 
     app.locals.brokerClient = brokerClient;
     app.locals.orchestratorService = orchestratorService;

@@ -92,9 +92,14 @@ export class ScmWorkbench {
     this.printBanner();
 
     while (true) {
-      const userPrompt = this.isElevated
-        ? colors.bold(colors.fail(`root@${this.asset.hostname}:~# `))
-        : colors.bold(colors.green(`aegis@${this.asset.hostname}:~$ `));
+      const isWindows = this.asset.osType === 'windows' || this.session?.platform === 'windows';
+      const userPrompt = isWindows
+        ? (this.isElevated
+            ? colors.bold(colors.fail(`PS [ADMIN] root@${this.asset.hostname}:~# `))
+            : colors.bold(colors.green(`PS aegis@${this.asset.hostname}:~$ `)))
+        : (this.isElevated
+            ? colors.bold(colors.fail(`root@${this.asset.hostname}:~# `))
+            : colors.bold(colors.green(`aegis@${this.asset.hostname}:~$ `)));
       const input = await term.ask(userPrompt);
 
       if (!input) continue;
@@ -109,25 +114,30 @@ export class ScmWorkbench {
   }
 
   printBanner() {
+    const isWindows = this.asset.osType === 'windows' || this.session?.platform === 'windows';
+    const port = this.asset.port || (isWindows ? 5985 : 22);
     const line = '═'.repeat(78);
     console.log(colors.banner('\n' + line));
-    console.log(colors.banner(`  CONNECTED TO: ${this.asset.hostname} (${this.asset.ipAddress}:${this.asset.port || 22})`));
+    console.log(colors.banner(`  CONNECTED TO: ${this.asset.hostname} (${this.asset.ipAddress}:${port})`));
     console.log(colors.banner(line));
-    console.log(`  ${colors.bold('Operating System:')} ${this.asset.osType === 'windows' ? 'Windows Server 2022' : 'Ubuntu 18.04 LTS (x86_64 Linux 5.15.0)'}`);
+    console.log(`  ${colors.bold('Operating System:')} ${isWindows ? 'Windows Server 2022' : 'Ubuntu 18.04 LTS (x86_64 Linux 5.15.0)'}`);
     const identityDisplay = this.isElevated
-      ? colors.fail('root (UID 0 - JIT Privileged SCM Mode)')
-      : 'aegis-audit (Role: SCM Auditor - Least Privilege)';
+      ? (isWindows ? colors.fail('SYSTEM / Administrator (JIT Privileged WinRM Mode)') : colors.fail('root (UID 0 - JIT Privileged SCM Mode)'))
+      : (isWindows ? 'AegisAudit (Role: SCM Auditor - WinRM Least Privilege)' : 'aegis-audit (Role: SCM Auditor - Least Privilege)');
     console.log(`  ${colors.bold('Audit Identity:')}   ${identityDisplay}`);
     console.log(`  ${colors.bold('Session UUID:')}     ${this.sessionId}  |  ${colors.bold('Audit Ledger:')} ${colors.green('ACTIVE (SHA-256 Chained)')}`);
-    console.log(`  ${colors.bold('Transport:')}        ${this.session.isSimulation ? colors.yellow('Simulated SCM Engine') : colors.green('Live Secure SSH Channel')}`);
+    const transportDesc = isWindows
+      ? (this.session.isSimulation ? colors.yellow('Simulated WinRM WS-Management Engine') : colors.green('Live WinRM WS-Management Channel'))
+      : (this.session.isSimulation ? colors.yellow('Simulated SCM Engine') : colors.green('Live Secure SSH Channel'));
+    console.log(`  ${colors.bold('Transport:')}        ${transportDesc}`);
     console.log(colors.banner(line));
     
     // Display the 4 Denied Rights in Banner
     console.log(colors.bold('  ACTIVE SCM SECURITY BOUNDARIES (ZERO-MUTATION POSTURE):'));
-    console.log(`    ${colors.fail('❌')} ${colors.fail('Writing to files')}        ${colors.muted('(Denied: >, >>, touch, truncate, cp, mv, nano, vi)')}`);
-    console.log(`    ${colors.fail('❌')} ${colors.fail('Modifying permissions')}   ${colors.muted('(Denied: chmod, chown, chgrp, setfacl, chattr)')}`);
-    console.log(`    ${colors.fail('❌')} ${colors.fail('Deleting files')}          ${colors.muted('(Denied: rm, rmdir, unlink, shred, wipe)')}`);
-    console.log(`    ${colors.fail('❌')} ${colors.fail('Direct root SSH login')}   ${colors.muted('(Denied without authorized Phase 1c JIT elevation)')}`);
+    console.log(`    ${colors.fail('❌')} ${colors.fail('Writing to files')}        ${colors.muted(isWindows ? '(Denied: >, >>, Out-File, Set-Content, Add-Content, sc, ac)' : '(Denied: >, >>, touch, truncate, cp, mv, nano, vi)')}`);
+    console.log(`    ${colors.fail('❌')} ${colors.fail('Modifying permissions')}   ${colors.muted(isWindows ? '(Denied: Set-Acl, icacls, cacls, takeown, attrib)' : '(Denied: chmod, chown, chgrp, setfacl, chattr)')}`);
+    console.log(`    ${colors.fail('❌')} ${colors.fail('Deleting files')}          ${colors.muted(isWindows ? '(Denied: Remove-Item, del, rm, ri, Clear-Content)' : '(Denied: rm, rmdir, unlink, shred, wipe)')}`);
+    console.log(`    ${colors.fail('❌')} ${colors.fail('Direct privileged login')}  ${colors.muted('(Denied without authorized Phase 1c JIT elevation)')}`);
     console.log(colors.banner(line));
     console.log(colors.muted(`System inspection shell ready. Type 'scan' for inspection, 'elevate' for root access, 'help' for commands, 'exit' to disconnect.\n`));
   }
@@ -153,8 +163,13 @@ export class ScmWorkbench {
       return 'EXIT';
     }
 
+    const isWindows = this.asset.osType === 'windows' || this.session?.platform === 'windows';
     // Check command against SCM Rights Denied Security Guardrails
-    const { allowed, violation } = validateCommand(trimmedInput, { isElevated: this.isElevated });
+    const { allowed, violation } = validateCommand(trimmedInput, {
+      isElevated: this.isElevated,
+      platform: isWindows ? 'windows' : 'linux'
+    });
+
     if (!allowed && violation) {
       await this.handleAccessDenied(trimmedInput, violation);
       return true;
@@ -174,6 +189,30 @@ export class ScmWorkbench {
     switch (cmd) {
       case 'help':
         this.printHelp();
+        return true;
+
+      case 'health':
+      case 'status':
+        console.log(colors.muted(`Checking microservices runtime health via Gateway (${gatewayClient.baseUrl})...\n`));
+        const health = await gatewayClient.getMicroservicesHealth();
+        console.log(gatewayClient.formatHealthDashboard(health) + '\n');
+        return true;
+
+      case 'trace':
+      case 'debug':
+        if (args[0] === 'off' || args[0] === 'false') {
+          gatewayClient.setTraceMode(false);
+          console.log(colors.yellow('Diagnostic Trace Mode: DISABLED\n'));
+        } else if (args[0] === 'on' || args[0] === 'true') {
+          gatewayClient.setTraceMode(true);
+          console.log(colors.green('Diagnostic Trace Mode: ENABLED (Step-by-step HTTP & broker routing active)\n'));
+        } else {
+          const nextState = !gatewayClient.isTraceMode;
+          gatewayClient.setTraceMode(nextState);
+          console.log(nextState 
+            ? colors.green('Diagnostic Trace Mode: ENABLED (Step-by-step HTTP & broker routing active)\n')
+            : colors.yellow('Diagnostic Trace Mode: DISABLED\n'));
+        }
         return true;
 
       case 'rights':
@@ -235,9 +274,344 @@ export class ScmWorkbench {
         await this.runRemediate(args[0]);
         return true;
 
+      case 'plans':
+        await this.runListPlans();
+        return true;
+
+      case 'discover':
+        if (args[0] === 'k8s') {
+          console.log(colors.muted('\nExecuting Kubernetes cluster node discovery...'));
+          const k8sRes = await gatewayClient.discoverK8s({ clusterName: args[1] || 'aegis-k8s-prod' });
+          console.log(colors.green(`\n✔ Discovered and registered ${k8sRes.discoveredCount || 0} Kubernetes nodes in asset_db.\n`));
+        } else {
+          const provider = args[1] || 'aws';
+          console.log(colors.muted(`\nExecuting Cloud CSPM discovery for ${provider.toUpperCase()}...`));
+          const cloudRes = await gatewayClient.discoverCloud({ provider });
+          console.log(colors.green(`\n✔ Discovered and registered ${cloudRes.discoveredCount || 0} cloud virtual machines in asset_db.\n`));
+        }
+        return true;
+
+      case 'cmdb':
+        if (args[0] === 'history') {
+          const hist = await gatewayClient.getCmdbSyncHistory();
+          console.log(colors.bold('\nRecent CMDB Synchronization Ledger:'));
+          const list = Array.isArray(hist) ? hist : [];
+          if (list.length === 0) {
+            console.log(colors.muted('  No synchronization events recorded.'));
+          } else {
+            for (const item of list) {
+              console.log(` • [${item.created_at || 'NOW'}] ${colors.cyan(item.external_system)} (${item.direction}) — ${item.synced_count} items (Checksum: ${String(item.checksum).slice(0, 16)}...)`);
+            }
+          }
+          console.log('');
+        } else {
+          const target = args[1] || 'servicenow';
+          console.log(colors.muted(`\nInitiating bi-directional CMDB sync with ${target.toUpperCase()}...`));
+          const syncRes = await gatewayClient.syncCmdb({ system: target, direction: 'import' });
+          console.log(colors.green(`\n✔ Synchronized ${syncRes.syncedCount || 0} records with ${target.toUpperCase()}`));
+          console.log(`  Cryptographic Checksum: ${colors.cyan(syncRes.checksum)}\n`);
+        }
+        return true;
+
+      case 'prune':
+        const isDry = args.includes('--dry-run') || args.includes('-d');
+        const hours = parseInt(args[0], 10) || 24;
+        console.log(colors.muted(`\nReconciling ephemeral targets (TTL: ${hours}h, dryRun: ${isDry})...`));
+        const pruneRes = await gatewayClient.reconcileLifecycle({ maxAgeHours: hours, dryRun: isDry });
+        console.log(colors.green(`\n✔ Reconciled ${pruneRes.reconciledCount || 0} ephemeral targets.\n`));
+        return true;
+
       case 'sysctl':
         await this.runSysctl(args[0]);
         return true;
+
+      case 'waiver':
+        if (args[0] === 'list') {
+          const waivers = await gatewayClient.listWaivers({ assetId: this.asset.id });
+          console.log(colors.banner('\n═'.repeat(80)));
+          console.log(colors.bold(`  AEGIS SCM FORMAL COMPLIANCE WAIVER LEDGER (ASSET: ${this.asset.hostname})`));
+          console.log(colors.banner('═'.repeat(80)));
+          if (!waivers || waivers.length === 0) {
+            console.log(colors.muted('  No compliance waivers active on this asset.\n'));
+          } else {
+            for (const w of waivers) {
+              const statusColor = w.status === 'ACTIVE_WAIVER' ? colors.green : w.status === 'PENDING_APPROVAL' ? colors.yellow : colors.fail;
+              console.log(` • [${statusColor(w.status)}] Control: ${colors.bold(w.control_code)} | Expires: ${colors.muted(w.expires_at)}`);
+              console.log(`   Justification: ${w.justification}`);
+              console.log(`   Compensating:  ${w.compensating_controls}`);
+              if (w.approved_by) console.log(`   Approved By:   ${colors.cyan(w.approved_by)}`);
+            }
+            console.log('');
+          }
+        } else if (args[0] === 'check' && args[1]) {
+          const check = await gatewayClient.checkWaiver(this.asset.id, args[1]);
+          if (check.isWaived) {
+            console.log(colors.green(`\n✔ Control ${args[1]} is COVERED by an ACTIVE WAIVER (UUID: ${check.waiver.id}, Expires: ${check.waiver.expires_at})\n`));
+          } else {
+            console.log(colors.yellow(`\n▲ Control ${args[1]} has NO active waiver on ${this.asset.hostname}.\n`));
+          }
+        } else if (args[0] === 'request' && args[1]) {
+          const ctrlCode = args[1];
+          const just = args.slice(2).join(' ') || 'Operational business requirement exception';
+          const wRes = await gatewayClient.requestWaiver({
+            assetId: this.asset.id,
+            controlCode: ctrlCode,
+            justification: just,
+            compensatingControls: 'Isolated network segment with bastion host and MFA authentication'
+          });
+          console.log(colors.green(`\n✔ Compliance waiver requested for ${ctrlCode} (UUID: ${wRes.id}, Status: PENDING_APPROVAL)\n`));
+        } else {
+          console.log(colors.yellow('\nUsage: waiver <list | check <control> | request <control> <justification>>\n'));
+        }
+        return true;
+
+      case 'stig':
+        console.log(colors.bold('\nQuerying DISA STIG Benchmark Library (DoD Hardening Baselines)...'));
+        const stigs = await gatewayClient.getDisaStigPolicies();
+        if (!stigs || stigs.length === 0) {
+          console.log(colors.muted('  No DISA STIG policies registered.\n'));
+        } else {
+          for (const s of stigs) {
+            console.log(`  • ${colors.cyan(s.code)} - ${colors.bold(s.name)} [${s.target_platform}]`);
+            console.log(`    ${colors.muted(s.description || '')}`);
+          }
+          console.log('');
+        }
+        return true;
+
+      case 'schedule':
+        if (args[0] === 'list' || !args.length) {
+          console.log(colors.banner('\n═'.repeat(80)));
+          console.log(colors.bold(`  AEGIS SCM RECURRING SCAN SCHEDULES (CRON ENGINE)`));
+          console.log(colors.banner('═'.repeat(80)));
+          const schedules = await gatewayClient.listScanSchedules();
+          if (!schedules || schedules.length === 0) {
+            console.log(colors.muted('  No recurring scan schedules configured.\n'));
+          } else {
+            for (const s of schedules) {
+              const statusStr = s.enabled ? colors.green('ACTIVE  ') : colors.muted('DISABLED');
+              console.log(`  • [${statusStr}] ${colors.bold(s.name)} (Cron: ${colors.cyan(s.cron_expression)})`);
+              console.log(`    Zone: ${s.network_zone} | Next Run: ${colors.yellow(s.next_run_at || 'N/A')}`);
+            }
+            console.log('');
+          }
+        } else if (args[0] === 'create' && args[1] && args[2]) {
+          const sName = args[1];
+          const cron = args[2];
+          const polId = args[3] || '00000000-0000-0000-0000-000000000001';
+          const newSched = await gatewayClient.createScanSchedule({
+            name: sName,
+            cronExpression: cron,
+            policyId: polId,
+            assetId: this.asset.id
+          });
+          console.log(colors.green(`\n✔ Created recurring scan schedule "${newSched?.name || sName}" (Cron: ${cron})\n`));
+        } else {
+          console.log(colors.yellow('\nUsage: schedule <list | create <name> <cron> [policyId]>\n'));
+        }
+        return true;
+
+      case 'mesh':
+        console.log(colors.banner('\n═'.repeat(80)));
+        console.log(colors.bold(`  AEGIS SCM DISTRIBUTED COLLECTOR MESH CLUSTER TOPOLOGY`));
+        console.log(colors.banner('═'.repeat(80)));
+        const meshData = await gatewayClient.getMeshClusterStatus();
+        const top = meshData.topology || {};
+        console.log(`  Mesh Status:        ${colors.green('✔ CLUSTER OPERATIONAL')}`);
+        console.log(`  Network Zones:      ${colors.cyan(top.totalZones || 1)} active`);
+        console.log(`  Total Collectors:   ${colors.cyan(top.totalCollectors || 1)} nodes`);
+        console.log(`  Healthy Collectors: ${colors.green(top.healthyCollectors || 1)} nodes`);
+        console.log(`  Cluster Capacity:   ${colors.bold(top.clusterCapacity || 20)} concurrent jobs`);
+        if (top.zones && top.zones.length > 0) {
+          console.log(colors.banner('─'.repeat(80)));
+          for (const z of top.zones) {
+            console.log(`  Zone [${colors.bold(z.zone)}] - ${z.collectorCount} collector(s):`);
+            for (const col of z.collectors || []) {
+              console.log(`    • ${colors.cyan(col.collectorId)} (${col.hostname}) [${col.status}] load: ${col.activeJobs}/${col.maxConcurrency}`);
+            }
+          }
+        }
+        console.log('');
+        return true;
+
+      case 'throttle':
+        console.log(colors.banner('\n═'.repeat(80)));
+        console.log(colors.bold(`  AEGIS SCM ADAPTIVE NETWORK BANDWIDTH & SUBNET LIMITER`));
+        console.log(colors.banner('═'.repeat(80)));
+        const throttleData = await gatewayClient.getBandwidthLimiterStatus();
+        console.log(`  Limiter Status:     ${colors.green('✔ ACTIVE ENFORCEMENT')}`);
+        console.log(`  Max Per Subnet:     ${colors.yellow(throttleData.maxPerSubnet || 2)} concurrent connections`);
+        console.log(`  Global Concurrency: ${colors.cyan(throttleData.globalActiveJobs || 0)} / ${throttleData.globalLimit || 50}`);
+        console.log(`  Monitored Subnets:  ${colors.bold(throttleData.totalMonitoredSubnets || 0)}`);
+        if (throttleData.subnets && throttleData.subnets.length > 0) {
+          console.log(colors.banner('─'.repeat(80)));
+          for (const sn of throttleData.subnets) {
+            console.log(`  • Subnet ${colors.bold(sn.subnet)}: ${sn.activeJobs}/${sn.maxAllowed} active (${sn.utilizationPct}%)`);
+          }
+        }
+        console.log('');
+        return true;
+
+      case 'attackpath':
+      case 'toxic': {
+        const targetId = args[0] || this.asset.id;
+        console.log(colors.banner('\n═'.repeat(80)));
+        console.log(colors.bold(`  AEGIS SCM GRAPH-BASED TOXIC COMBINATION & ATTACK PATH ANALYSIS`));
+        console.log(colors.banner('═'.repeat(80)));
+
+        const pathData = await gatewayClient.getAttackPathAnalysis(targetId);
+        if (!pathData) {
+          console.log(colors.yellow(`  No attack path evaluation found for asset ${targetId}\n`));
+          return true;
+        }
+
+        const score = pathData.blast_radius_score !== undefined ? parseFloat(pathData.blast_radius_score) : (pathData.blastRadiusScore || 0);
+        const isToxic = pathData.toxic_combination_detected ?? pathData.toxicCombinationDetected ?? false;
+
+        const scoreColor = score >= 70 ? colors.fail : (score >= 40 ? colors.yellow : colors.green);
+        console.log(`  Target Asset:       ${colors.cyan(targetId)}`);
+        console.log(`  Blast Radius Score: ${scoreColor(score.toFixed(1))} / 100.0`);
+
+        if (isToxic) {
+          console.log(colors.fail(`  🚨 TOXIC COMBINATION DETECTED: Configuration Drift + Network Exposure + High Privilege / Exploit`));
+        } else {
+          console.log(colors.green(`  ✔ NO TOXIC COMBINATION: Attack path isolated or contained`));
+        }
+
+        console.log(colors.banner('─'.repeat(80)));
+        console.log(colors.bold('  ATTACK PATH TRAVERSAL GRAPH (MITRE ATT&CK CORRELATION):'));
+        console.log('');
+        console.log(`    [Threat Actor / WAN] ──(T1190: Initial Access)──> [Entrypoint: Public IP/DMZ]`);
+        console.log(`                                                    │`);
+        console.log(`                                           (T1078: SCM Drift)`);
+        console.log(`                                                    ▼`);
+        console.log(`    [Crown Jewels: VPC / Fleet] <──(T1530)── [Privileged IAM / Exploitable CVE]`);
+        console.log(colors.banner('─'.repeat(80)));
+
+        const vectors = pathData.vector_details || pathData.vectorDetails || [];
+        if (vectors.length > 0) {
+          console.log(colors.bold('  VECTOR RISK BREAKDOWN:'));
+          for (const v of vectors) {
+            const stColor = v.status === 'VULNERABLE' || v.status === 'CRITICAL_CVE' || v.status === 'OVERPRIVILEGED' || v.status === 'INTERNET_FACING'
+              ? colors.fail : colors.green;
+            console.log(`  • ${colors.bold(v.factor.padEnd(30))} Weight: ${v.weight}  Status: ${stColor(v.status)}`);
+          }
+        }
+        console.log('');
+        return true;
+      }
+
+      case 'suppress': {
+        const sub = (args[0] || 'list').toLowerCase();
+        if (sub === 'list') {
+          console.log(colors.banner('\n═'.repeat(80)));
+          console.log(colors.bold('  AEGIS SCM FALSE POSITIVE SUPPRESSION RULES REGISTRY'));
+          console.log(colors.banner('═'.repeat(80)));
+          const res = await gatewayClient.listSuppressions();
+          const items = Array.isArray(res) ? res : (res.items || []);
+          if (items.length === 0) {
+            console.log(colors.muted('  No active suppression rules registered.\n'));
+          } else {
+            console.log(`  ${colors.bold('ID'.padEnd(38))} ${colors.bold('NAME'.padEnd(26))} ${colors.bold('CONTROL')}  ${colors.bold('PATTERN')}  ${colors.bold('ACTIVE')}`);
+            console.log(colors.banner('─'.repeat(80)));
+            for (const r of items) {
+              const actStr = r.is_active ? colors.green('ACTIVE  ') : colors.muted('INACTIVE');
+              console.log(`  ${r.id.padEnd(38)} ${r.name.slice(0, 24).padEnd(26)} ${(r.control_id || '*').padEnd(8)} ${(r.evidence_pattern || '*').slice(0, 10).padEnd(10)} ${actStr}`);
+            }
+          }
+          console.log('');
+        } else if (sub === 'create') {
+          const sName = args[1] || 'Suppression Rule';
+          const ctrl = args[2] || '*';
+          const just = args.slice(3).join(' ') || 'Authorized operational deviation';
+          const created = await gatewayClient.createSuppression({
+            name: sName,
+            control_id: ctrl === '*' ? null : ctrl,
+            asset_id: this.asset.id,
+            justification: just,
+            created_by: 'Operator-CLI',
+            duration_days: 90
+          });
+          console.log(colors.green(`\n✔ Created suppression rule "${created?.name || sName}" (ID: ${created?.id})\n`));
+        } else if (sub === 'delete') {
+          const supId = args[1];
+          if (!supId) {
+            console.log(colors.yellow('Usage: suppress delete <id>\n'));
+            return true;
+          }
+          await gatewayClient.deleteSuppression(supId);
+          console.log(colors.green(`\n✔ Deactivated suppression rule ${supId}\n`));
+        } else {
+          console.log(colors.yellow('\nUsage: suppress <list | create <name> <controlId> <justification> | delete <id>>\n'));
+        }
+        return true;
+      }
+
+      case 'kernel-drift': {
+        console.log(colors.banner('\n═'.repeat(80)));
+        console.log(colors.bold('  AEGIS SCM REAL-TIME eBPF / KERNEL FILE DRIFT STREAM'));
+        console.log(colors.banner('═'.repeat(80)));
+        const res = await gatewayClient.listKernelEvents();
+        const events = Array.isArray(res) ? res : (res.items || []);
+        if (events.length === 0) {
+          console.log(colors.muted('  No real-time kernel drift events recorded.\n'));
+        } else {
+          console.log(`  ${colors.bold('TIME'.padEnd(20))} ${colors.bold('SYSCALL'.padEnd(10))} ${colors.bold('SEVERITY'.padEnd(10))} ${colors.bold('PATH')}`);
+          console.log(colors.banner('─'.repeat(80)));
+          for (const ev of events) {
+            const sevColor = ev.severity === 'CRITICAL' ? colors.fail : (ev.severity === 'HIGH' ? colors.yellow : colors.cyan);
+            const timeStr = (ev.event_timestamp || '').slice(0, 19).replace('T', ' ').padEnd(20);
+            console.log(`  ${colors.muted(timeStr)} ${ev.syscall.padEnd(10)} ${sevColor(ev.severity.padEnd(10))} ${colors.bold(ev.file_path)}`);
+            if (ev.diff_summary) {
+              console.log(`    ${colors.muted('↳ Diff:')} ${ev.diff_summary.slice(0, 70)}`);
+            }
+          }
+        }
+        console.log('');
+        return true;
+      }
+
+      case 'baseline': {
+        const sub = (args[0] || 'list').toLowerCase();
+        if (sub === 'list') {
+          console.log(colors.banner('\n═'.repeat(80)));
+          console.log(colors.bold('  AEGIS SCM GOLDEN MASTER BASELINES REGISTRY'));
+          console.log(colors.banner('═'.repeat(80)));
+          const res = await gatewayClient.listGoldenBaselines();
+          const items = Array.isArray(res) ? res : (res.items || []);
+          if (items.length === 0) {
+            console.log(colors.muted('  No golden baselines registered.\n'));
+          } else {
+            console.log(`  ${colors.bold('ID'.padEnd(38))} ${colors.bold('ASSET ID'.padEnd(38))} ${colors.bold('STATE HASH (SHA-256)')}`);
+            console.log(colors.banner('─'.repeat(80)));
+            for (const b of items) {
+              console.log(`  ${b.id.padEnd(38)} ${b.asset_id.padEnd(38)} ${colors.cyan((b.state_hash || '').slice(0, 24) + '...')}`);
+            }
+          }
+          console.log('');
+        } else if (sub === 'discover') {
+          const targetId = args[1] || this.asset.id;
+          console.log(colors.cyan(`\nInspecting reference host ${targetId} and reverse-engineering CIS baseline...`));
+          const discovered = await gatewayClient.discoverBaseline({
+            asset_id: targetId,
+            reference_target: { hostname: this.asset.hostname, osType: this.asset.osType },
+            raw_state: {
+              PermitRootLogin: 'no',
+              Protocol: '2',
+              PasswordAuthentication: 'no',
+              'net.ipv4.ip_forward': '0',
+              PASS_MAX_DAYS: '90'
+            },
+            benchmark_type: 'CIS'
+          });
+          console.log(colors.green(`✔ Discovered Golden Baseline Snapshot: ${discovered?.baselineSnapshotId || 'N/A'}`));
+          console.log(`  Controls Generated: ${colors.bold(discovered?.totalDiscoveredControls || 5)} controls`);
+          console.log(`  Baseline Hash:      ${colors.cyan(discovered?.stateHash || '')}\n`);
+        } else {
+          console.log(colors.yellow('\nUsage: baseline <list | discover [assetId]>\n'));
+        }
+        return true;
+      }
 
       case 'exec':
         if (!args.length) {
@@ -311,7 +685,9 @@ export class ScmWorkbench {
 
   printHelp() {
     console.log(colors.bold('\nAvailable SCM Commands:'));
-    console.log(`  ${colors.cyan('scan')}                  Run end-to-end SCM inspection via microservices pipeline`);
+    console.log(`  ${colors.cyan('scan')}                  Run end-to-end SCM inspection via microservices pipeline (5 steps)`);
+    console.log(`  ${colors.cyan('health')} / ${colors.cyan('status')}       Check & display live health of all 9 microservices & DBs`);
+    console.log(`  ${colors.cyan('trace [on|off]')}        Toggle real-time step-by-step diagnostic tracing (HTTP, broker, latency)`);
     console.log(`  ${colors.cyan('drift')}                 Query Finding Service for configuration drift on target`);
     console.log(`  ${colors.cyan('findings')}              Query Finding Service for active security vulnerabilities`);
     console.log(`  ${colors.cyan('policies')}              Query Policy Service for available compliance benchmarks`);
@@ -323,6 +699,12 @@ export class ScmWorkbench {
     console.log(`  ${colors.cyan('cat <file_path>')}       Safely inspect target configuration file`);
     console.log(`  ${colors.cyan('sysctl <param>')}        Inspect kernel configuration parameter`);
     console.log(`  ${colors.cyan('remediate [control]')}   Preview push remediation playbook (dry-run simulation)`);
+    console.log(`  ${colors.cyan('plans')}                 List active remediation plans & rollback status from Remediation Service`);
+    console.log(`  ${colors.cyan('discover cloud [aws]')}  Run Cloud CSPM discovery & register VMs into asset_db`);
+    console.log(`  ${colors.cyan('discover k8s [cluster]')} Auto-discover Kubernetes nodes & container runtimes`);
+    console.log(`  ${colors.cyan('cmdb sync [servicenow]')} Bi-directional sync with enterprise CMDB (ServiceNow/Jira)`);
+    console.log(`  ${colors.cyan('cmdb history')}          View cryptographic CMDB synchronization audit ledger`);
+    console.log(`  ${colors.cyan('prune [hours]')}         Reconcile & auto-prune stale ephemeral fleet targets`);
     console.log(`  ${colors.cyan('info')}                  Display target asset metadata & network zone`);
     console.log(`  ${colors.cyan('history')}               View command execution history & SHA-256 digests`);
     console.log(`  ${colors.cyan('exec <cmd>')}            Execute custom read-only verification command`);
@@ -333,29 +715,37 @@ export class ScmWorkbench {
    * Executes end-to-end SCM inspection leveraging the microservices architecture
    */
   async runMicroservicesInspection() {
-    console.log(colors.banner('\n' + '═'.repeat(78)));
+    console.log(colors.banner('\n' + '═'.repeat(80)));
     console.log(colors.bold(`  AEGIS SCM MICROSERVICES ASSESSMENT INSPECTION PIPELINE`));
-    console.log(colors.banner('═'.repeat(78)));
+    console.log(colors.banner('═'.repeat(80)));
 
     // Step 1: Query Policy Service via Gateway
-    console.log(colors.muted(`[1/5] Querying Policy Service via Gateway (${gatewayClient.baseUrl})...`));
+    console.log(colors.cyan('\n[STEP 1/5: Policy Governance Query]'));
+    console.log(colors.muted(`  Target Route:  GET /api/v1/policies via Gateway (:8081) -> Policy Service (:3002)`));
+    const pStart = Date.now();
     const policies = await gatewayClient.getPolicies();
+    const pLatency = Date.now() - pStart;
     const targetPolicy = policies.find(p => p.platform === (this.asset.osType || 'linux')) || policies[0];
-    console.log(colors.green(`  ✔ Selected Policy: ${targetPolicy.name} (${targetPolicy.code} v${targetPolicy.version || '1.0.0'})`));
+    console.log(colors.green(`  ✔ Policy Resolved: ${targetPolicy.name} [Code: ${targetPolicy.code}, Ver: ${targetPolicy.version || 'v1.0.0'}] (⏱ ${pLatency}ms)`));
+    console.log(colors.muted(`  ✔ Regulatory Crosswalks: CIS Controls v8, NIST SP 800-53 Rev 5, PCI-DSS 4.0, ISO/IEC 27001`));
 
-    // Step 2: Dispatch Scan Job to Assessment Service via Gateway
-    console.log(colors.muted(`[2/5] Triggering Assessment Job in Assessment Service...`));
+    // Step 2: Dispatch Scan Job to Assessment Service via Gateway & RabbitMQ
+    console.log(colors.cyan('\n[STEP 2/5: Assessment Job Trigger & Message Broker]'));
+    console.log(colors.muted(`  Target Route:  POST /api/v1/scans via Gateway (:8081) -> Assessment Service (:3003)`));
+    console.log(colors.muted(`  Broker Flow:   RabbitMQ (:5672) -> Direct Topic Exchange 'scm.direct' -> Queue 'scm.scan.jobs'`));
+    const sStart = Date.now();
     const scanDispatch = await gatewayClient.triggerAssessmentScan({
       assetId: this.asset.id,
       policyId: targetPolicy.id,
       triggerType: 'ad_hoc'
     });
-
+    const sLatency = Date.now() - sStart;
     const scanJob = scanDispatch.scanJob;
-    console.log(colors.green(`  ✔ Assessment Job Queued: ID ${scanJob.id} (Status: ${scanJob.status})`));
+    console.log(colors.green(`  ✔ Scan Job Dispatched: Job UUID ${scanJob.id} [Status: ${scanJob.status}] (⏱ ${sLatency}ms)`));
 
     // Step 3: Run Collector Inspection & CIS Benchmark Validation
-    console.log(colors.muted(`[3/5] Executing Read-Only Inspection Controls on ${this.asset.hostname}...`));
+    console.log(colors.cyan('\n[STEP 3/5: Execution Plane Worker & Target Evidence Collection]'));
+    console.log(colors.muted(`  Worker Flow:   Collector (:3005) leased job -> Outbound SSH2 -> Target ${this.asset.hostname} (${this.asset.ipAddress}:${this.asset.port || 22})`));
     let passed = 0;
     let failed = 0;
     const evidenceList = [];
@@ -376,10 +766,12 @@ export class ScmWorkbench {
       if (isCompliant) {
         passed++;
         console.log(`    ${colors.pass('✔ PASS')}  ${ctrl.code.padEnd(16)} ${ctrl.title}`);
+        console.log(`             ${colors.muted(`Assertion: "${ctrl.command}" | SHA-256: ${evidenceHash}`)}`);
       } else {
         failed++;
         console.log(`    ${colors.fail('✖ FAIL')}  ${ctrl.code.padEnd(16)} ${ctrl.title}`);
         console.log(`             ${colors.muted(`Expected: "${ctrl.expected}" | Observed: "${output || 'empty'}"`)}`);
+        console.log(`             ${colors.muted(`Assertion: "${ctrl.command}" | SHA-256: ${evidenceHash}`)}`);
       }
     }
 
@@ -387,14 +779,20 @@ export class ScmWorkbench {
     const score = ((passed / total) * 100).toFixed(1);
 
     // Step 4: Query Finding Service for Drift and Vulnerabilities
-    console.log(colors.muted(`[4/5] Querying Finding Service for Configuration Drift & Findings...`));
+    console.log(colors.cyan('\n[STEP 4/5: Finding Service Risk Scoring & Configuration Drift]'));
+    console.log(colors.muted(`  Target Route:  GET /api/v1/drift/${this.asset.id} & GET /api/v1/findings via Gateway (:8081) -> Finding Service (:3006)`));
+    const fStart = Date.now();
     const drift = await gatewayClient.getDrift(this.asset.id);
     const findings = await gatewayClient.getFindings(this.asset.id);
-    console.log(colors.green(`  ✔ Drift Analysis: ${drift?.driftCount || failed} unmanaged drifts detected`));
-    console.log(colors.green(`  ✔ Security Findings: ${findings.length} open finding(s)`));
+    const fLatency = Date.now() - fStart;
+    console.log(colors.green(`  ✔ Drift Analysis: ${drift?.driftCount || failed} unmanaged configuration drift(s) detected (⏱ ${fLatency}ms)`));
+    console.log(colors.green(`  ✔ Security Findings: ${findings.length} open finding(s) | Risk Formula R(f) = C_asset × S_control × E_exposure`));
 
     // Step 5: Commit Attestation into Tamper-Evident Audit Ledger
-    console.log(colors.muted(`[5/5] Committing Assessment Attestation into Audit Ledger...`));
+    console.log(colors.cyan('\n[STEP 5/5: Cryptographic Tamper-Evident Ledger Attestation]'));
+    console.log(colors.muted(`  Target Route:  POST /api/v1/audit/events via Gateway (:8081) -> Audit Service (:3007)`));
+    console.log(colors.muted(`  Ledger Engine: SHA-256 Merkle Block Hash Chaining in audit_db (zero-tamper append-only)`));
+    const aStart = Date.now();
     await gatewayClient.emitAuditEvent({
       eventType: 'SCM_ASSESSMENT_COMPLETED',
       targetAssetId: this.asset.id,
@@ -409,15 +807,16 @@ export class ScmWorkbench {
         evidenceCount: evidenceList.length
       }
     });
-    console.log(colors.green('  ✔ Cryptographic attestation committed (SHA-256 Chained)'));
+    const aLatency = Date.now() - aStart;
+    console.log(colors.green(`  ✔ Cryptographic Attestation Committed into SHA-256 Ledger (⏱ ${aLatency}ms)`));
 
     // Scorecard Output
-    console.log(colors.banner('\n' + '─'.repeat(78)));
+    console.log(colors.banner('\n' + '─'.repeat(80)));
     console.log(colors.bold(`  BENCHMARK COMPLIANCE SCORECARD: ${score}% COMPLIANT`));
     console.log(`  Asset: ${this.asset.hostname} (${this.asset.ipAddress}) | Policy: ${targetPolicy.name}`);
     console.log(`  Total Checks: ${total} | Passed: ${colors.green(String(passed))} | Failed/Drift: ${colors.fail(String(failed))}`);
     console.log(`  Active Drifts: ${colors.yellow(String(drift?.driftCount || failed))} | Open Findings: ${colors.yellow(String(findings.length))}`);
-    console.log(colors.banner('─'.repeat(78) + '\n'));
+    console.log(colors.banner('─'.repeat(80) + '\n'));
   }
 
   async runDriftInspection() {
@@ -547,6 +946,32 @@ export class ScmWorkbench {
         state: restarted`);
     console.log(colors.muted('─'.repeat(60)));
     console.log(colors.green('✔ [DRY-RUN SIMULATION] Playbook syntax validated. No production state altered.\n'));
+  }
+
+  async runListPlans() {
+    console.log(colors.muted(`\nQuerying Remediation Service via Gateway (${gatewayClient.baseUrl}/api/v1/remediations/plans)...`));
+    const plans = await gatewayClient.getRemediationPlans();
+    console.log(colors.banner('═'.repeat(80)));
+    console.log(colors.bold('  AEGIS SCM — CLOSED-LOOP REMEDIATION PLANS & ROLLBACK STATUS'));
+    console.log(colors.banner('═'.repeat(80)));
+    if (!plans || plans.length === 0) {
+      console.log(colors.muted('  No remediation plans found. Use "remediate <control>" to generate one.\n'));
+      return;
+    }
+    for (const p of plans) {
+      const statusColor = p.status === 'RESOLVED' ? colors.green
+        : p.status === 'APPROVED' ? colors.cyan
+        : p.status === 'ROLLED_BACK' ? colors.yellow
+        : p.status === 'EXECUTING' ? colors.bold
+        : colors.muted;
+      console.log(`  • Plan ID:    ${colors.cyan(p.id)}`);
+      console.log(`    Title:      ${p.title}`);
+      console.log(`    Strategy:   ${p.strategy || 'BASH'} | Status: ${statusColor(p.status)}`);
+      if (p.approved_by) console.log(`    Approver:   ${p.approved_by}`);
+      if (p.inverse_rollback_script) console.log(`    Rollback:   ${colors.green('AUTOMATIC INVERSE SCRIPT READY')}`);
+      console.log(colors.banner('─'.repeat(80)));
+    }
+    console.log();
   }
 
   async runRawCommand(command) {

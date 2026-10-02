@@ -73,24 +73,29 @@ When tasked with implementing or modifying any component in the AEGIS SCM backen
 | **Secrets** | Plaintext credentials in code, `.env` committed to git, or in database tables. | Ephemeral Vault URI references (`vault://...`); secrets injected via runtime environment. |
 | **Execution** | Direct SSH from control plane APIs to target servers. | Asynchronous dispatch to isolated collectors via Message Broker (RabbitMQ/NATS). |
 | **APIs** | Unversioned or breaking API modifications. | Versioned endpoints (`/api/v1/*`); RFC 7807 problem details for errors. |
+| **CLI Tool** | Building backend services without CLI integration or diagnostic tracing. | All services exposed via `@aegis/cli`; step-by-step diagnostic observability (`--trace`) showing what, where, and how requests flow. |
 
 ---
 
-## 5. Session Handoff Protocol
+## 5. Mandatory Session Handoff & State Synchronization Protocol
 
-Because development spans multiple sessions and tasks, every agent must maintain state continuity using [decision.md](decision.md):
+Because development spans multiple sessions and autonomous agent turns, every agent must maintain 100% state continuity using [decision.md](decision.md) and strict documentation synchronization:
 
-1. **Before concluding your response or when reaching a stopping point:**
-   - Summarize the concrete changes made.
-   - Record architectural choices or tradeoffs in the ADR section.
-   - Document passing test results and any observed warnings.
-   - Explicitly update the **Active Handoff State** in [decision.md](decision.md) with:
-     - `Current Phase`
-     - `Completed Components`
-     - `In-Progress Items`
-     - `Immediate Next Task`
-     - `Known Blockers / Assumptions`
+1. **Before concluding any response or when reaching a task milestone:**
+   - **Update [`docs/decision.md`](decision.md):**
+     - Refresh Section 1 (**Active Handoff State**) with exact timestamp, active phase, overall status, completed components, passing test counts, and explicit immediate next task.
+     - Append a structured entry to Section 2 (**Chronological Decision & Action Log**) recording: actor, timestamp, description of changes, list of modified/created files, test results, and status.
+     - Add any new Architecture Decision Records (ADRs) to Section 3 if structural patterns, ports, or protocols were introduced.
+   - **Synchronize CLI Tool & Domain Documentation:**
+     - Ensure the unified CLI tool ([`backend/apps/aegis-cli`](../backend/apps/aegis-cli)) integrates new services and provides step-by-step diagnostic tracing.
+     - Keep [`srs.md`](srs.md), [`project.md`](project.md), [`microservices.md`](microservices.md), and [`report.md`](report.md) aligned with code reality.
+   - **Provide the Standard Chat Response Output:**
+     1. **Summary of What Was Done:** Specific technical actions, files created/edited, and tests executed in the current turn.
+     2. **Current Handoff Baseline:** State of the platform and test pass rates.
+     3. **What to Do Next & Architectural Brief:** The prioritized next task, why it's needed, and technical design notes for execution.
 
 2. **When starting a new session or task:**
    - First read [decision.md](decision.md) to recover active context.
    - Cross-check against [rule.md](rule.md) before executing commands.
+
+

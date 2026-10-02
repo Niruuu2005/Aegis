@@ -16,8 +16,12 @@ All system requirements, architectural patterns, agent protocols, and implementa
 | **[microservices.md](microservices.md)** | **Microservices Architecture & Migration Blueprint**: Containerization standards, database-per-service isolation, execution plane collectors, expand/migrate/contract migrations, and Strangler Fig transition plan. |
 | **[frontend.md](frontend.md)** | **Frontend Architecture & Console Reference**: React 18, TypeScript, Vite, Swiss-editorial design tokens, 11 enterprise console views, and API client integration. |
 | **[agent.md](agent.md)** | **AI Agent Operating Protocol**: Agent persona, architectural boundaries, 5-phase operating lifecycle, and cross-session state persistence. |
-| **[decision.md](decision.md)** | **Decision Log & Active Handoffs**: Living ledger of completed actions, active sprint status, next tasks, and Architecture Decision Records (**ADR-001** through **ADR-007**). |
-| **[rule.md](rule.md)** | **Execution Flow Rules & Guardrails**: Non-negotiable architectural rules, validation gates, pre-commit failure checks, and security requirements. |
+| **[decision.md](decision.md)** | **Decision Log & Active Handoffs**: Living ledger of completed actions, active sprint status, next tasks, and Architecture Decision Records (**ADR-001** through **ADR-009**). |
+| **[rule.md](rule.md)** | **Execution Flow Rules & Guardrails**: Non-negotiable architectural rules, validation gates, Rule 10 Mandatory Multi-Agent Handoff Protocol, Rule 11 Mandatory CLI Tool Synchronization & Step-by-Step Diagnostic Observability, pre-commit failure checks, and security requirements. |
+| **[master_execution_plan.md](master_execution_plan.md)** | **Master Execution Plan & Evolution Roadmap**: Detailed architectural roadmap for closed-loop remediation (`remediation-service`), HashiCorp Vault server, Windows WinRM transport, and synthetic testing. |
+| **[enterprise_100_percent_master_plan.md](enterprise_100_percent_master_plan.md)** | **Enterprise 100% Master Execution Plan**: Exhaustive, module-by-module engineering blueprint to systematically elevate AEGIS SCM from 76.1% to 100.0% completion across all 159 enterprise checklist criteria. |
+| **[scm_enterprise_checklist_and_gap_analysis.md](scm_enterprise_checklist_and_gap_analysis.md)** | **Enterprise SCM Capabilities Checklist & Market Gap Analysis**: Comprehensive, granular 159-point checklist of what an enterprise SCM tool must have, marking completed `[x]` vs missing `[ ]` features across 10 functional domains with competitive analysis against Qualys, Tenable, and Wiz. |
+
 
 ---
 

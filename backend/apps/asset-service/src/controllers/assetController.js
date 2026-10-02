@@ -49,4 +49,76 @@ export class AssetController {
       next(err);
     }
   }
+
+  /**
+   * POST /api/v1/assets/discovery/cloud (CSPM)
+   */
+  static async discoverCloud(req, res, next) {
+    try {
+      const result = await AssetService.discoverCloud(req.body, req.correlationId);
+      return res.status(200).json(successResponse(result, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/assets/discovery/k8s (Kubernetes node discovery)
+   */
+  static async discoverK8s(req, res, next) {
+    try {
+      const result = await AssetService.discoverK8s(req.body, req.correlationId);
+      return res.status(200).json(successResponse(result, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/assets/discovery/appliance (Network appliance registration)
+   */
+  static async registerAppliance(req, res, next) {
+    try {
+      const asset = await AssetService.registerAppliance(req.body, req.correlationId);
+      return res.status(201).json(successResponse(asset, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/assets/reconcile/lifecycle (Ephemeral target auto-pruning)
+   */
+  static async reconcileLifecycle(req, res, next) {
+    try {
+      const result = await AssetService.reconcileLifecycle(req.body, req.correlationId);
+      return res.status(200).json(successResponse(result, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/assets/sync/cmdb (ServiceNow / Jira synchronization)
+   */
+  static async syncCmdb(req, res, next) {
+    try {
+      const result = await AssetService.syncCmdb(req.body, req.correlationId);
+      return res.status(200).json(successResponse(result, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/v1/assets/sync/cmdb/history (CMDB synchronization history)
+   */
+  static async getCmdbSyncHistory(req, res, next) {
+    try {
+      const history = await AssetService.getCmdbSyncHistory(req.query.limit);
+      return res.status(200).json(successResponse(history, { correlationId: req.correlationId }));
+    } catch (err) {
+      next(err);
+    }
+  }
 }

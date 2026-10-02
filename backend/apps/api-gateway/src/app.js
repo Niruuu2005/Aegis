@@ -7,6 +7,9 @@ import { policyProxyRouter } from './routes/policyProxyRoutes.js';
 import { scanProxyRouter } from './routes/scanProxyRoutes.js';
 import { findingProxyRouter } from './routes/findingProxyRoutes.js';
 import { auditProxyRouter } from './routes/auditProxyRoutes.js';
+import { remediationProxyRouter } from './routes/remediationProxyRoutes.js';
+import { meshProxyRouter } from './routes/meshProxyRoutes.js';
+import { integrationRouter, scimRouter } from './routes/integrationRoutes.js';
 import { ProblemDetailsException } from '@aegis/contracts';
 import { createLogger } from '@aegis/logger';
 
@@ -25,10 +28,17 @@ app.use('/api/v1/assets', authenticate, assetProxyRouter);
 app.use('/api/v1/policies', authenticate, policyProxyRouter);
 app.use('/api/v1/compliance', authenticate, policyProxyRouter);
 app.use('/api/v1/scans', authenticate, scanProxyRouter);
+app.use('/api/v1/schedules', authenticate, scanProxyRouter);
+app.use('/api/v1/mesh', authenticate, meshProxyRouter);
 app.use('/api/v1/findings', authenticate, findingProxyRouter);
 app.use('/api/v1/drift', authenticate, findingProxyRouter);
 app.use('/api/v1/exceptions', authenticate, findingProxyRouter);
 app.use('/api/v1/audit', authenticate, auditProxyRouter);
+app.use('/api/v1/remediations', authenticate, remediationProxyRouter);
+
+// Domain 8 Enterprise Ecosystem Integrations & SCIM 2.0
+app.use('/api/v1', integrationRouter);
+app.use('/scim/v2', scimRouter);
 
 // 404 Handler
 app.use((req, res) => {

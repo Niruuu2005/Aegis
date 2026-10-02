@@ -57,3 +57,12 @@ export function createLogger(serviceName = 'service') {
     error: (msg, meta) => log('error', msg, meta)
   };
 }
+
+export {
+  Span,
+  SpanKind,
+  SpanStatusCode,
+  OpenTelemetryTracer,
+  globalTracer
+} from './tracer.js';
+

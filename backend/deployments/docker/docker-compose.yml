@@ -113,6 +113,7 @@ services:
       NODE_ENV: production
       PORT: 3005
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      VAULT_ADDR: http://vault:8200
       COLLECTOR_USE_FIXTURES: ${COLLECTOR_USE_FIXTURES:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -120,6 +121,8 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      vault:
+        condition: service_started
 
   lab-linux:
     image: rastasheep/ubuntu-sshd:18.04
@@ -168,6 +171,39 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  remediation-service:
+    build:
+      context: ../..
+      dockerfile: apps/remediation-service/Dockerfile
+    container_name: aegis-remediation-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3008
+      DATABASE_URL: postgres://scm:scm@postgres:5432/remediation_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      VAULT_ADDR: http://vault:8200
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3008:3008"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  vault:
+    image: hashicorp/vault:1.15
+    container_name: aegis-vault
+    restart: unless-stopped
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:-aegis-vault-root-token}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+
   api-gateway:
     build:
       context: ../..
@@ -180,8 +216,10 @@ services:
       ASSET_SERVICE_URL: http://asset-service:3001
       POLICY_SERVICE_URL: http://policy-service:3002
       ASSESSMENT_SERVICE_URL: http://assessment-service:3003
+      JOB_ORCHESTRATOR_URL: http://job-orchestrator:3004
       FINDING_SERVICE_URL: http://finding-service:3006
       AUDIT_SERVICE_URL: http://audit-service:3007
+      REMEDIATION_SERVICE_URL: http://remediation-service:3008
       FEATURE_AUTH_REQUIRED: ${FEATURE_AUTH_REQUIRED:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -194,9 +232,13 @@ services:
         condition: service_started
       assessment-service:
         condition: service_started
+      job-orchestrator:
+        condition: service_started
       finding-service:
         condition: service_started
       audit-service:
+        condition: service_started
+      remediation-service:
         condition: service_started
 
 volumes:

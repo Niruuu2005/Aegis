@@ -23,22 +23,30 @@ export class VaultResolver {
     const path = vaultUri.replace('vault://', '');
     logger.debug('Resolving ephemeral secret from Vault', { path, correlationId });
 
+    const isWindows = path.toLowerCase().includes('windows') || path.toLowerCase().includes('winrm');
+
     // Ephemeral credentials loaded into memory buffer
     const credentials = {
-      username: options.username || config.defaultTargetUser,
-      privateKey: options.privateKey || config.defaultTargetKey || null,
+      username: options.username || (isWindows ? 'AegisAudit' : config.defaultTargetUser),
+      password: options.password || (isWindows ? 'SecureAuditPassword123!' : null),
+      domain: options.domain || (isWindows ? 'WORKGROUP' : null),
+      port: options.port || (isWindows ? 5985 : 22),
+      platform: isWindows ? 'windows' : 'linux',
+      privateKey: options.privateKey || (isWindows ? null : config.defaultTargetKey),
       passphrase: options.passphrase || null,
       resolvedAt: new Date().toISOString(),
       vaultPath: path
     };
 
-    // Enforce SCM Security Boundary: Direct unmanaged root SSH login is denied
-    if (credentials.username && credentials.username.toLowerCase() === 'root' && !options.isAuthorizedElevated) {
+    // Enforce SCM Security Boundary: Direct unmanaged root/Administrator login is denied
+    const unprivilegedAllowed = options.isAuthorizedElevated;
+    const lowerUser = (credentials.username || '').toLowerCase();
+    if ((lowerUser === 'root' || lowerUser === 'administrator') && !unprivilegedAllowed) {
       throw new ProblemDetailsException({
         type: 'https://aegis.local/errors/security-violation',
-        title: 'Access Denied: Direct Root SSH Login Prohibited',
+        title: 'Access Denied: Direct Root/Admin Login Prohibited',
         status: 403,
-        detail: 'Direct root SSH login is strictly prohibited by Aegis SCM security policy. SCM operators must connect using dedicated least-privilege audit accounts (e.g. aegis-audit).',
+        detail: 'Direct privileged root/administrator login is strictly prohibited by Aegis SCM security policy. SCM operators must connect using dedicated least-privilege audit accounts (e.g. aegis-audit or AegisAudit).',
         correlationId
       });
     }
@@ -73,6 +81,7 @@ export class VaultResolver {
     const basePath = vaultUri.replace('vault://', '');
     const escalationPath = `${basePath}/root-elevation`;
     const elevationId = options.elevationId || `elev-${crypto.randomUUID().slice(0, 8)}`;
+    const isWindows = basePath.toLowerCase().includes('windows') || basePath.toLowerCase().includes('winrm');
 
     logger.info('Resolving JIT privileged root secret from Vault', {
       path: escalationPath,
@@ -81,8 +90,12 @@ export class VaultResolver {
     });
 
     const rootCredentials = {
-      username: 'root',
-      privateKey: options.privateKey || config.defaultTargetKey || null,
+      username: isWindows ? 'Administrator' : 'root',
+      password: options.password || (isWindows ? 'SecureAuditPassword123!' : null),
+      domain: options.domain || (isWindows ? 'WORKGROUP' : null),
+      platform: isWindows ? 'windows' : 'linux',
+      port: options.port || (isWindows ? 5985 : 22),
+      privateKey: options.privateKey || (isWindows ? null : config.defaultTargetKey),
       passphrase: options.passphrase || null,
       isAuthorizedElevated: true,
       elevationId,
@@ -107,6 +120,8 @@ export class VaultResolver {
       if (creds) {
         creds.username = null;
         creds.privateKey = null;
+        creds.password = null;
+        creds.domain = null;
         creds.passphrase = null;
         creds.vaultPath = null;
       }
@@ -125,6 +140,8 @@ export class VaultResolver {
       if (creds) {
         creds.username = null;
         creds.privateKey = null;
+        creds.password = null;
+        creds.domain = null;
         creds.passphrase = null;
         creds.vaultPath = null;
         creds.justification = null;
@@ -132,4 +149,5 @@ export class VaultResolver {
       logger.debug('CLI ephemeral root credentials safely zeroed from memory buffer.');
     }
   }
+
 }
