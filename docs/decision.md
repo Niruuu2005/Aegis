@@ -7,9 +7,9 @@
 
 ## 1. Active Handoff State
 
-*Last Updated: 2026-10-02T07:10:00Z*  
-*Active Phase:* **SCM Microservices Inspection & Rights Denied Security Enforcement [COMPLETED & QUALIFIED]**  
-*Overall Status:* **ALL 7 PHASES COMPLETED + FLEET CLI + STRICT SCM SECURITY ENFORCEMENT QUALIFIED**  
+*Last Updated: 2026-10-02T20:45:00Z*  
+*Active Phase:* **Phase 1c: Privileged Root Access & JIT Elevation Workflow [COMPLETED & QUALIFIED]**  
+*Overall Status:* **ALL 7 PHASES COMPLETED + FLEET CLI + STRICT SCM SECURITY ENFORCEMENT + PHASE 1c ROOT ELEVATION QUALIFIED**  
 
 ### Current Status Summary
 - **Phase 1 Microservices Vertical Slice:** Completed and verified (`asset-service` + `api-gateway`).
@@ -20,18 +20,40 @@
 - **Phase 6 Cryptographic Tamper-Evident Audit Ledger:** Completed and verified (`audit-service` + `audit_db` + SHA-256 chaining + attestation export).
 - **Phase 7 End-to-End System Integration & Frontend Unification:** Completed and verified (11 enterprise console views, Vite reverse proxy).
 - **Interactive Fleet CLI Utility (`@aegis/cli`):** Completed and verified (`backend/apps/aegis-cli` + executable binary `bin/aegis.js`). Provides 4-stage operational flow: Fleet discovery & interactive search, System configuration & posture snapshot, Connection authorization gate, and SCM Workbench.
-- **SCM Microservices Inspection Integration:** End-to-end audit inspection wired through `api-gateway` (port 8081) to `assessment-service:3003` (`POST /api/v1/scans`), `policy-service:3002` (`GET /api/v1/policies`), `finding-service:3006` (`GET /api/v1/drift`, `GET /api/v1/findings`), and `audit-service:3007` (`POST /api/v1/audit/events`).
-- **Complete Rights Denied Security Enforcement:** Strictly enforces zero-mutation read-only inspection guardrails:
-  - ❌ **Writing to files:** Output redirection (`>`, `>>`), `touch`, `truncate`, `dd`, `cp`, `mv`, text editors (`nano`, `vi`, `vim`), and in-place streaming (`sed -i`) are blocked.
-  - ❌ **Modifying permissions:** `chmod`, `chown`, `chgrp`, `setfacl`, `chattr`, `icacls`, `cacls`, `attrib` are blocked.
-  - ❌ **Deleting files:** `rm`, `rmdir`, `unlink`, `shred`, `wipe`, `del`, `erase` are blocked.
-  - ❌ **Direct root SSH login & privilege escalation:** Credential resolution of `root` user is rejected with RFC 7807 403 Forbidden, and shell privilege escalation (`sudo su`, `su -`, `su root`, `sudo -i`, `sudo bash/sh`) is intercepted and blocked.
-  - All access violations are immediately committed to the tamper-evident SHA-256 audit ledger (`audit-service`).
-- **Monorepo Test Suite:** 123/123 unit and contract integration tests passing cleanly across 20 test suites.
+- **Phase 1c Privileged Root Access & JIT Elevation Workflow:** Integrated microservice-governed root access for deep SCM inspection (e.g. `/etc/shadow`, `/etc/sudoers`, audit logs, restricted kernel parameters):
+  - Mandatory business justification gate.
+  - Ephemeral root secret checkout via Vault (`VaultResolver.resolvePrivilegedRootSecret`) with strict memory zeroing upon demotion or disconnect.
+  - Policy Service authorization verification via Gateway (`POST /api/v1/policies/elevation-eligibility`).
+  - Tamper-evident Merkle chaining of `SCM_ROOT_PRIVILEGE_ELEVATED` and `SCM_ROOT_PRIVILEGE_DROPPED` events in `audit-service`.
+  - Dynamic prompt transformation (`root@<hostname>:~# `) with active elevation banner.
+  - Unlocks privileged CIS controls (`CIS-LNX-PW-02`, `CIS-LNX-SUDO-01`).
+  - Zero-Mutation Read-Only Invariant strictly preserved even under root mode (file write, delete, chmod guardrails remain active).
+- **Monorepo Test Suite:** 128/128 unit and contract integration tests passing cleanly across 21 test suites.
 
 ---
 
 ## 2. Chronological Decision & Action Log
+
+### [2026-10-02] Action: Phase 1c Privileged Root Access & JIT Elevation Workflow Integration
+- **Actor:** Principal Backend Systems Architect Agent
+- **Description:** Implemented authorized JIT root privilege elevation in `@aegis/cli` for deep SCM inspection:
+  - Integrated `VaultResolver.resolvePrivilegedRootSecret()` requiring mandatory business justification and returning ephemeral root credentials with memory zeroing via `withEphemeralRootCredentials()`.
+  - Integrated `GatewayClient.requestRootElevation()` calling `policy-service` for elevation eligibility and committing `SCM_ROOT_PRIVILEGE_ELEVATED` into `audit-service`.
+  - Integrated `GatewayClient.recordPrivilegeDropped()` committing `SCM_ROOT_PRIVILEGE_DROPPED` to `audit-service`.
+  - Updated `RightsPolicy` (`src/security/rightsPolicy.js`):
+    - Differentiates unmanaged backdoor escalations (blocked) from authorized JIT elevation (`elevate`).
+    - Enforces that zero-mutation invariants (`FILE_WRITE`, `PERMISSION_MODIFY`, `FILE_DELETE`) remain 100% active even under root elevation.
+  - Updated `SshSession` (`src/transport/sshSession.js`):
+    - Added `elevate()` and `dropPrivilege()` state toggles.
+    - Simulates permission denied for `/etc/shadow` when unprivileged, and unlocks full root inspection outputs when elevated.
+  - Updated `ScmWorkbench` (`src/workbench/scmWorkbench.js`):
+    - Added interactive `elevate [reason]` and `drop` / `exit-root` commands.
+    - Implemented dynamic red prompt switch `root@<hostname>:~# `.
+    - Added root-required CIS benchmark checks (`CIS-LNX-PW-02`, `CIS-LNX-SUDO-01`).
+  - Updated CLI launcher (`bin/aegis.js`):
+    - Added `--elevate` and `--justification <reason>` flags for direct elevated session initiation.
+  - Test suite qualification: 128/128 unit & integration tests passing cleanly across 21 test suites.
+- **Status:** Complete & Qualified.
 
 ### [2026-10-02] Action: SCM Inspection Microservices Integration & Complete Rights Denied Security Enforcement
 - **Actor:** Principal Backend Systems Architect Agent

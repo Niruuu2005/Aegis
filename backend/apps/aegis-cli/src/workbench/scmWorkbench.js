@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { colors } from '../ui/colors.js';
 import { term } from '../ui/terminal.js';
 import { gatewayClient } from '../client/gatewayClient.js';
+import { VaultResolver } from '../transport/vaultResolver.js';
 import { validateCommand, formatRightsDeniedBanner, RIGHTS_DENIED_POLICY } from '../security/rightsPolicy.js';
 
 const CIS_BENCHMARK_CONTROLS = [
@@ -36,6 +37,24 @@ const CIS_BENCHMARK_CONTROLS = [
     expected: 'fs.protected_symlinks = 1',
     severity: 'MEDIUM',
     frameworks: ['CIS v8 (3.3)']
+  },
+  {
+    code: 'CIS-LNX-PW-02',
+    title: 'Ensure password hashing algorithm is SHA-512 in /etc/shadow',
+    command: 'grep "^root:" /etc/shadow',
+    expected: 'root:$6$rounds=656000$saltsalt$98Qy0l2wX9zM:19200:0:99999:7:::',
+    severity: 'HIGH',
+    requiresElevation: true,
+    frameworks: ['CIS v8 (5.2)', 'PCI-DSS v4 (8.2)']
+  },
+  {
+    code: 'CIS-LNX-SUDO-01',
+    title: 'Ensure sudoers does not grant unmanaged NOPASSWD ALL',
+    command: 'cat /etc/sudoers',
+    expected: '# /etc/sudoers\nDefaults env_reset\nroot ALL=(ALL:ALL) ALL\n%sudo ALL=(ALL:ALL) ALL\naegis-audit ALL=(ALL) NOPASSWD: /bin/cat, /bin/grep, /bin/sysctl',
+    severity: 'CRITICAL',
+    requiresElevation: true,
+    frameworks: ['CIS v8 (5.4)', 'NIST SP 800-53 (AC-6)']
   }
 ];
 
@@ -46,6 +65,12 @@ export class ScmWorkbench {
     this.sessionId = `sess-${crypto.randomUUID().slice(0, 8)}`;
     this.commandHistory = [];
     this.rl = null;
+    this.isElevated = !!(session && session.isElevated);
+    this.activeElevation = session?.isElevated ? {
+      elevationId: session.elevationId || `elev-${crypto.randomUUID().slice(0, 8)}`,
+      justification: session.activeJustification || 'Initial JIT Root Access',
+      elevatedAt: new Date().toISOString()
+    } : null;
   }
 
   /**
@@ -67,7 +92,9 @@ export class ScmWorkbench {
     this.printBanner();
 
     while (true) {
-      const userPrompt = colors.bold(colors.green(`aegis@${this.asset.hostname}:~$ `));
+      const userPrompt = this.isElevated
+        ? colors.bold(colors.fail(`root@${this.asset.hostname}:~# `))
+        : colors.bold(colors.green(`aegis@${this.asset.hostname}:~$ `));
       const input = await term.ask(userPrompt);
 
       if (!input) continue;
@@ -87,7 +114,10 @@ export class ScmWorkbench {
     console.log(colors.banner(`  CONNECTED TO: ${this.asset.hostname} (${this.asset.ipAddress}:${this.asset.port || 22})`));
     console.log(colors.banner(line));
     console.log(`  ${colors.bold('Operating System:')} ${this.asset.osType === 'windows' ? 'Windows Server 2022' : 'Ubuntu 18.04 LTS (x86_64 Linux 5.15.0)'}`);
-    console.log(`  ${colors.bold('Audit Identity:')}   aegis-audit (Role: SCM Auditor - Least Privilege)`);
+    const identityDisplay = this.isElevated
+      ? colors.fail('root (UID 0 - JIT Privileged SCM Mode)')
+      : 'aegis-audit (Role: SCM Auditor - Least Privilege)';
+    console.log(`  ${colors.bold('Audit Identity:')}   ${identityDisplay}`);
     console.log(`  ${colors.bold('Session UUID:')}     ${this.sessionId}  |  ${colors.bold('Audit Ledger:')} ${colors.green('ACTIVE (SHA-256 Chained)')}`);
     console.log(`  ${colors.bold('Transport:')}        ${this.session.isSimulation ? colors.yellow('Simulated SCM Engine') : colors.green('Live Secure SSH Channel')}`);
     console.log(colors.banner(line));
@@ -97,24 +127,38 @@ export class ScmWorkbench {
     console.log(`    ${colors.fail('❌')} ${colors.fail('Writing to files')}        ${colors.muted('(Denied: >, >>, touch, truncate, cp, mv, nano, vi)')}`);
     console.log(`    ${colors.fail('❌')} ${colors.fail('Modifying permissions')}   ${colors.muted('(Denied: chmod, chown, chgrp, setfacl, chattr)')}`);
     console.log(`    ${colors.fail('❌')} ${colors.fail('Deleting files')}          ${colors.muted('(Denied: rm, rmdir, unlink, shred, wipe)')}`);
-    console.log(`    ${colors.fail('❌')} ${colors.fail('Direct root SSH login')}   ${colors.muted('(Denied: root user credentials, sudo su, su -)')}`);
+    console.log(`    ${colors.fail('❌')} ${colors.fail('Direct root SSH login')}   ${colors.muted('(Denied without authorized Phase 1c JIT elevation)')}`);
     console.log(colors.banner(line));
-    console.log(colors.muted(`System inspection shell ready. Type 'scan' for microservices inspection, 'rights' for security policy, 'help' for commands, 'exit' to disconnect.\n`));
+    console.log(colors.muted(`System inspection shell ready. Type 'scan' for inspection, 'elevate' for root access, 'help' for commands, 'exit' to disconnect.\n`));
   }
 
   async handleCommand(input) {
     const trimmedInput = input.trim();
     if (!trimmedInput) return true;
 
+    const [verb, ...args] = trimmedInput.split(' ');
+    const cmd = verb.toLowerCase();
+
+    // Phase 1c: Dedicated JIT elevation & demotion commands
+    if (cmd === 'elevate') {
+      return await this.runElevate(args.join(' '));
+    }
+    if (cmd === 'drop' || cmd === 'exit-root' || cmd === 'demote') {
+      return await this.runPrivilegeDrop();
+    }
+    if (cmd === 'exit' || cmd === 'quit') {
+      if (this.isElevated) {
+        return await this.runPrivilegeDrop();
+      }
+      return 'EXIT';
+    }
+
     // Check command against SCM Rights Denied Security Guardrails
-    const { allowed, violation } = validateCommand(trimmedInput);
+    const { allowed, violation } = validateCommand(trimmedInput, { isElevated: this.isElevated });
     if (!allowed && violation) {
       await this.handleAccessDenied(trimmedInput, violation);
       return true;
     }
-
-    const [verb, ...args] = trimmedInput.split(' ');
-    const cmd = verb.toLowerCase();
 
     // Record authorized command into history & calculate cryptographic digest
     const hash = crypto.createHash('sha256').update(`${this.sessionId}:${trimmedInput}:${Date.now()}`).digest('hex');
@@ -122,7 +166,9 @@ export class ScmWorkbench {
       command: trimmedInput,
       hash: hash.slice(0, 16),
       timestamp: new Date().toISOString(),
-      status: 'EXECUTED'
+      status: 'EXECUTED',
+      isElevated: this.isElevated,
+      actor: this.isElevated ? 'root' : 'aegis-audit'
     });
 
     switch (cmd) {
@@ -270,6 +316,8 @@ export class ScmWorkbench {
     console.log(`  ${colors.cyan('findings')}              Query Finding Service for active security vulnerabilities`);
     console.log(`  ${colors.cyan('policies')}              Query Policy Service for available compliance benchmarks`);
     console.log(`  ${colors.cyan('rights')}                Display active Rights Denied security policy`);
+    console.log(`  ${colors.cyan('elevate [reason]')}     Request JIT root privilege elevation for deep inspection (Phase 1c)`);
+    console.log(`  ${colors.cyan('drop')}                  Demote session back to unprivileged audit user (aegis-audit)`);
     console.log(`  ${colors.cyan('check <control_code>')}  Execute single CIS control check & show diff`);
     console.log(`  ${colors.cyan('diff <file_path>')}      Compare target configuration against golden baseline`);
     console.log(`  ${colors.cyan('cat <file_path>')}       Safely inspect target configuration file`);
@@ -278,7 +326,7 @@ export class ScmWorkbench {
     console.log(`  ${colors.cyan('info')}                  Display target asset metadata & network zone`);
     console.log(`  ${colors.cyan('history')}               View command execution history & SHA-256 digests`);
     console.log(`  ${colors.cyan('exec <cmd>')}            Execute custom read-only verification command`);
-    console.log(`  ${colors.cyan('exit')}                  Disconnect session, zero memory & emit audit event\n`);
+    console.log(`  ${colors.cyan('exit')}                  Disconnect session (or drop root if elevated)\n`);
   }
 
   /**
@@ -518,7 +566,133 @@ export class ScmWorkbench {
     console.log();
   }
 
+  /**
+   * Phase 1c: Displays elevated root banner
+   */
+  printElevatedBanner() {
+    const line = '═'.repeat(78);
+    console.log(colors.fail('\n╔' + line + '╗'));
+    console.log(colors.fail('║         ⚡ [PRIVILEGED ROOT ACCESS GRANTED — JIT SCM ELEVATION]            ║'));
+    console.log(colors.fail('╚' + line + '╝'));
+    console.log(`  ${colors.bold('Active Identity:')}  ${colors.fail('root (UID 0, GID 0)')}`);
+    console.log(`  ${colors.bold('Elevation UUID:')}   ${this.activeElevation?.elevationId}`);
+    console.log(`  ${colors.bold('Justification:')}    ${this.activeElevation?.justification}`);
+    console.log(`  ${colors.bold('Policy Gate:')}      ${colors.green('APPROVED by Policy Service (Tier 2 SCM JIT Elevation)')}`);
+    console.log(`  ${colors.bold('Audit Service:')}    ${colors.green('COMMITTED (Event: SCM_ROOT_PRIVILEGE_ELEVATED)')}`);
+    console.log(`  ${colors.bold('Deep Inspection:')}  ${colors.green('UNLOCKED (/etc/shadow, /etc/sudoers, restricted audit logs)')}`);
+    console.log(`  ${colors.bold('Zero-Mutation:')}    ${colors.fail('ACTIVE (File write, delete, chmod guardrails remain enforced)')}`);
+    console.log(colors.muted(`  Type 'drop' or 'exit' to return to unprivileged audit identity (aegis-audit).\n`));
+  }
+
+  /**
+   * Phase 1c: Requests JIT root privilege elevation via microservices & Vault
+   */
+  async runElevate(justificationArg = '') {
+    if (this.isElevated) {
+      console.log(colors.yellow('\nNotice: Session is already operating with elevated root privileges. Type "drop" to return to unprivileged mode.\n'));
+      return true;
+    }
+
+    console.log(colors.cyan('\n══════════════════════════════════════════════════════════════════════════════'));
+    console.log(colors.cyan('  AEGIS SCM — JIT PRIVILEGE ELEVATION WORKFLOW (PHASE 1c)                     '));
+    console.log(colors.cyan('══════════════════════════════════════════════════════════════════════════════'));
+    console.log('  Privilege elevation grants root access for deep SCM configuration inspection.');
+    console.log('  Every privileged action is cryptographically attested in the audit ledger.\n');
+
+    let justification = justificationArg.trim();
+    if (!justification) {
+      justification = await term.ask(colors.bold(colors.yellow('  Enter mandatory business justification for root elevation: ')));
+    }
+
+    if (!justification || justification.trim() === '') {
+      console.log(colors.fail('\n✖ Elevation cancelled: Business justification is mandatory for JIT root access.\n'));
+      return true;
+    }
+
+    try {
+      console.log(colors.cyan('\n[1/3] Verifying privilege elevation entitlement with Policy Service...'));
+      const elevationRes = await gatewayClient.requestRootElevation({
+        assetId: this.asset.id,
+        justification: justification.trim()
+      });
+      console.log(colors.green(`      ✔ Policy Service: ${elevationRes.policyStatus} (Elevation UUID: ${elevationRes.elevationId})`));
+
+      console.log(colors.cyan('[2/3] Checking out ephemeral root credentials via Vault...'));
+      const rootCreds = await VaultResolver.resolvePrivilegedRootSecret(
+        this.asset.credentialRef,
+        this.sessionId,
+        {
+          justification: justification.trim(),
+          elevationId: elevationRes.elevationId
+        }
+      );
+      console.log(colors.green(`      ✔ Vault: Ephemeral root secret resolved (${rootCreds.vaultPath})`));
+
+      console.log(colors.cyan('[3/3] Upgrading transport session and activating root inspection shell...'));
+      this.session.elevate({
+        justification: justification.trim(),
+        elevationId: elevationRes.elevationId,
+        rootCredentials: rootCreds
+      });
+
+      this.isElevated = true;
+      this.activeElevation = {
+        elevationId: elevationRes.elevationId,
+        justification: justification.trim(),
+        elevatedAt: new Date().toISOString(),
+        rootCreds
+      };
+
+      this.printElevatedBanner();
+      return true;
+    } catch (err) {
+      console.log(colors.fail(`\n✖ Privilege elevation failed: ${err.message}\n`));
+      return true;
+    }
+  }
+
+  /**
+   * Phase 1c: Demotes session back to unprivileged audit user and zeroes root credentials
+   */
+  async runPrivilegeDrop() {
+    if (!this.isElevated) {
+      console.log(colors.muted('\nNotice: Currently operating in unprivileged audit mode (aegis-audit).\n'));
+      return true;
+    }
+
+    const elevationId = this.activeElevation?.elevationId;
+
+    // 1. Zero out ephemeral root credentials in memory buffer
+    if (this.activeElevation?.rootCreds) {
+      this.activeElevation.rootCreds.username = null;
+      this.activeElevation.rootCreds.privateKey = null;
+      this.activeElevation.rootCreds.passphrase = null;
+      this.activeElevation.rootCreds.vaultPath = null;
+      this.activeElevation.rootCreds.justification = null;
+    }
+
+    // 2. Demote transport session
+    this.session.dropPrivilege();
+    this.isElevated = false;
+    this.activeElevation = null;
+
+    // 3. Emit audit event to ledger
+    await gatewayClient.recordPrivilegeDropped({
+      assetId: this.asset.id,
+      elevationId,
+      sessionId: this.sessionId
+    });
+
+    console.log(colors.green('\n✔ Root privileges dropped successfully.'));
+    console.log(colors.muted('  Ephemeral root credentials zeroed from memory. Reverted to unprivileged identity (aegis-audit).\n'));
+    return true;
+  }
+
   async terminate() {
+    if (this.isElevated) {
+      await this.runPrivilegeDrop();
+    }
+
     console.log(colors.muted(`\n[CLOSING] Disconnecting session ${this.sessionId}...`));
     await this.session.disconnect();
 

@@ -399,4 +399,172 @@ describe('AEGIS SCM CLI — Unit & Integration Test Suite', () => {
       await session.disconnect();
     });
   });
+
+  // --------------------------------------------------------------------------
+  // Phase 1c: Privileged Root Access & JIT Elevation Workflow Tests
+  // --------------------------------------------------------------------------
+
+  describe('Phase 1c: Privileged Root Access & JIT Elevation Workflow', () => {
+
+    test('VaultResolver requires justification for root escalation and zeroes memory', async () => {
+      // 1. Missing justification must throw
+      let missingErr = null;
+      try {
+        await VaultResolver.resolvePrivilegedRootSecret('vault://linux/lab/ssh-key', 'corr-test', {});
+      } catch (err) {
+        missingErr = err;
+      }
+      assert.ok(missingErr);
+      assert.equal(missingErr.status, 400);
+
+      // 2. Valid justification resolves root credentials
+      let capturedCreds = null;
+      await VaultResolver.withEphemeralRootCredentials(
+        'vault://linux/lab/ssh-key',
+        { justification: 'Emergency security audit of shadow hashes' },
+        async (creds) => {
+          capturedCreds = creds;
+          assert.equal(creds.username, 'root');
+          assert.equal(creds.isAuthorizedElevated, true);
+          assert.ok(creds.elevationId.startsWith('elev-'));
+          assert.equal(creds.vaultPath, 'linux/lab/ssh-key/root-elevation');
+        }
+      );
+
+      // 3. Verify memory zeroing
+      assert.equal(capturedCreds.username, null);
+      assert.equal(capturedCreds.privateKey, null);
+      assert.equal(capturedCreds.vaultPath, null);
+      assert.equal(capturedCreds.justification, null);
+    });
+
+    test('GatewayClient requests root elevation and records privilege dropped events', async () => {
+      const client = new GatewayClient('http://127.0.0.1:59998');
+
+      // Request elevation
+      const res = await client.requestRootElevation({
+        assetId: '00000000-0000-0000-0000-000000000001',
+        justification: 'Audit PAM shadow configuration'
+      });
+      assert.equal(res.authorized, true);
+      assert.equal(res.grantedRole, 'ROOT_ELEVATED');
+      assert.ok(res.elevationId.startsWith('elev-'));
+
+      // Drop privilege attestation
+      const dropRes = await client.recordPrivilegeDropped({
+        assetId: '00000000-0000-0000-0000-000000000001',
+        elevationId: res.elevationId,
+        sessionId: 'sess-test-123'
+      });
+      assert.ok(dropRes);
+    });
+
+    test('RightsPolicy enforces zero-mutation even during active root elevation', () => {
+      // 1. Authorized root credentials accepted by validateCredentials
+      assert.equal(validateCredentials({ username: 'root', isAuthorizedElevated: true }), true);
+
+      // 2. Unmanaged root credentials rejected
+      assert.throws(() => validateCredentials({ username: 'root' }), /Direct root SSH login is strictly prohibited/i);
+
+      // 3. In unprivileged mode, escalation is blocked
+      const unprivilegedEscalation = validateCommand('sudo su', { isElevated: false });
+      assert.equal(unprivilegedEscalation.allowed, false);
+      assert.equal(unprivilegedEscalation.violation.category, RIGHTS_DENIED_CATEGORIES.ROOT_ESCALATION);
+
+      // 4. In elevated mode, escalation checks are bypassed
+      const elevatedEscalation = validateCommand('su -', { isElevated: true });
+      assert.equal(elevatedEscalation.allowed, true);
+
+      // 5. Zero-mutation rules remain strictly active during root elevation
+      const writeUnderRoot = validateCommand('echo "nameserver 8.8.8.8" > /etc/resolv.conf', { isElevated: true });
+      assert.equal(writeUnderRoot.allowed, false);
+      assert.equal(writeUnderRoot.violation.category, RIGHTS_DENIED_CATEGORIES.FILE_WRITE);
+
+      const deleteUnderRoot = validateCommand('rm -rf /var/log/audit/*', { isElevated: true });
+      assert.equal(deleteUnderRoot.allowed, false);
+      assert.equal(deleteUnderRoot.violation.category, RIGHTS_DENIED_CATEGORIES.FILE_DELETE);
+
+      const chmodUnderRoot = validateCommand('chmod 777 /etc/shadow', { isElevated: true });
+      assert.equal(chmodUnderRoot.allowed, false);
+      assert.equal(chmodUnderRoot.violation.category, RIGHTS_DENIED_CATEGORIES.PERMISSION_MODIFY);
+    });
+
+    test('SshSession unlocks privileged deep inspection files only when elevated', async () => {
+      const mockAsset = { hostname: 'aegis-lab-linux', ipAddress: '127.0.0.1', port: 2222 };
+      const session = new SshSession(mockAsset, {});
+      await session.connect();
+
+      // 1. Unprivileged attempt to read /etc/shadow fails
+      const unprivilegedShadow = await session.exec('cat /etc/shadow');
+      assert.equal(unprivilegedShadow.exitCode, 1);
+      assert.ok(unprivilegedShadow.stderr.includes('Permission denied'));
+
+      const unprivilegedWhoami = await session.exec('whoami');
+      assert.equal(unprivilegedWhoami.stdout.trim(), 'aegis-audit');
+
+      // 2. Elevate session
+      session.elevate({ justification: 'Audit password hashes' });
+      assert.equal(session.isElevated, true);
+
+      // 3. Elevated attempt to read /etc/shadow succeeds
+      const elevatedShadow = await session.exec('cat /etc/shadow');
+      assert.equal(elevatedShadow.exitCode, 0);
+      assert.ok(elevatedShadow.stdout.includes('root:$6$'));
+
+      const elevatedWhoami = await session.exec('whoami');
+      assert.equal(elevatedWhoami.stdout.trim(), 'root');
+
+      const elevatedSudoers = await session.exec('cat /etc/sudoers');
+      assert.equal(elevatedSudoers.exitCode, 0);
+      assert.ok(elevatedSudoers.stdout.includes('/etc/sudoers'));
+
+      // 4. Demote privilege
+      session.dropPrivilege();
+      assert.equal(session.isElevated, false);
+
+      const demotedShadow = await session.exec('cat /etc/shadow');
+      assert.equal(demotedShadow.exitCode, 1);
+      assert.ok(demotedShadow.stderr.includes('Permission denied'));
+
+      await session.disconnect();
+    });
+
+    test('ScmWorkbench executes complete Phase 1c elevate and drop workflow', async () => {
+      const mockAsset = {
+        id: '00000000-0000-0000-0000-000000000001',
+        hostname: 'aegis-lab-linux',
+        ipAddress: '127.0.0.1',
+        port: 2222,
+        credentialRef: 'vault://linux/lab/ssh'
+      };
+
+      const session = new SshSession(mockAsset, {});
+      await session.connect();
+
+      const workbench = new ScmWorkbench(mockAsset, session);
+      assert.equal(workbench.isElevated, false);
+
+      // Elevate with justification
+      await workbench.handleCommand('elevate Incident INC-9041 audit PAM shadow files');
+      assert.equal(workbench.isElevated, true);
+      assert.ok(workbench.activeElevation);
+      assert.equal(workbench.activeElevation.justification, 'Incident INC-9041 audit PAM shadow files');
+
+      // Read privileged file
+      await workbench.handleCommand('cat /etc/shadow');
+
+      // Attempt forbidden write mutation during elevation: must still be blocked
+      await workbench.handleCommand('echo hacked > /etc/issue');
+      const lastCmd = workbench.commandHistory[workbench.commandHistory.length - 1];
+      assert.equal(lastCmd.status, 'ACCESS_DENIED');
+      assert.equal(lastCmd.violationCategory, RIGHTS_DENIED_CATEGORIES.FILE_WRITE);
+
+      // Demote privileges
+      await workbench.handleCommand('drop');
+      assert.equal(workbench.isElevated, false);
+      assert.equal(workbench.activeElevation, null);
+
+      await session.disconnect();
+    });
+  });
 });

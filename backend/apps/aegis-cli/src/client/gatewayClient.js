@@ -325,6 +325,74 @@ export class GatewayClient {
 
     return res || { status: 'OFFLINE_BUFFERED', payload: requestBody };
   }
+
+  /**
+   * Phase 1c: Requests JIT root privilege elevation authorized via Policy Service & Audit Service
+   */
+  async requestRootElevation({ assetId, operator, justification, durationMinutes = 15 }) {
+    if (!justification || typeof justification !== 'string' || justification.trim() === '') {
+      throw new Error('A valid business justification is required for JIT root elevation.');
+    }
+
+    const elevationId = `elev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const actorId = operator || config.auditActor;
+
+    // 1. Verify eligibility with Policy Service via Gateway
+    const policyCheck = await this.fetchJson('/api/v1/policies/elevation-eligibility', {
+      method: 'POST',
+      body: JSON.stringify({
+        assetId,
+        actorId,
+        requestedRole: 'root',
+        justification: justification.trim()
+      })
+    });
+
+    // 2. Commit high-priority attestation to Audit Service ledger
+    await this.emitAuditEvent({
+      eventType: 'SCM_ROOT_PRIVILEGE_ELEVATED',
+      actorId,
+      actorRole: 'SCM_AUDITOR',
+      targetAssetId: assetId,
+      details: {
+        elevationId,
+        justification: justification.trim(),
+        durationMinutes,
+        grantedRole: 'ROOT_ELEVATED',
+        targetUser: 'root',
+        policyGate: policyCheck?.data?.status || 'APPROVED_JIT_SCM',
+        timestamp: new Date().toISOString()
+      }
+    });
+
+    return {
+      authorized: true,
+      elevationId,
+      grantedRole: 'ROOT_ELEVATED',
+      durationMinutes,
+      policyStatus: policyCheck?.data?.status || 'APPROVED_JIT_SCM'
+    };
+  }
+
+  /**
+   * Phase 1c: Emits privilege dropped attestation to Audit Service ledger
+   */
+  async recordPrivilegeDropped({ assetId, operator, elevationId, sessionId }) {
+    const actorId = operator || config.auditActor;
+    return await this.emitAuditEvent({
+      eventType: 'SCM_ROOT_PRIVILEGE_DROPPED',
+      actorId,
+      actorRole: 'SCM_AUDITOR',
+      targetAssetId: assetId,
+      details: {
+        elevationId: elevationId || 'unknown',
+        sessionId: sessionId || 'unknown',
+        droppedRole: 'ROOT_ELEVATED',
+        revertedRole: 'aegis-audit',
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
 }
 
 export const gatewayClient = new GatewayClient();

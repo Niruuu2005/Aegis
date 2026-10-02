@@ -24,6 +24,8 @@ Options:
   --offline                Run in offline mode with pre-seeded demo lab fleet
   --device <hostname|id>   Target specific device directly
   --mode <shell|scan|diff> Specify operational mode directly
+  --elevate                Initiate session in elevated root mode (Phase 1c)
+  --justification <reason> Business justification for JIT root elevation
   --yes, -y                Auto-confirm connection prompt
   --gateway <url>          Specify Aegis API Gateway base URL (default: http://localhost:8081)
 `));
@@ -149,34 +151,86 @@ Options:
     mode = 'SHELL';
   }
 
+  const isElevateRequested = args.includes('--elevate') || args.includes('--root');
+  const justIdx = args.indexOf('--justification');
+  const cliJustification = (justIdx !== -1 && args[justIdx + 1]) ? args[justIdx + 1] : null;
+
   const targetPort = selectedAsset.port || (selectedAsset.osType === 'windows' ? 5985 : 22);
   console.log(colors.cyan(`\nConnecting to ${selectedAsset.hostname} (${selectedAsset.ipAddress}:${targetPort})...`));
-  console.log(colors.muted(`[✓] Resolving credentials via Vault: ${selectedAsset.credentialRef}`));
 
-  await VaultResolver.withEphemeralCredentials(selectedAsset.credentialRef, async (creds) => {
-    console.log(colors.muted('[✓] Ephemeral credentials loaded into memory buffer'));
-    console.log(colors.muted('[✓] Establishing secure transport channel...'));
-
-    const session = new SshSession(selectedAsset, creds);
-    await session.connect();
-
-    console.log(colors.green(`✔ Connected to ${selectedAsset.hostname} successfully.\n`));
-
-    const workbench = new ScmWorkbench(selectedAsset, session);
-
-    if (mode === 'SCAN') {
-      workbench.printBanner();
-      await workbench.runFullScan();
-      await workbench.terminate();
-    } else if (mode === 'DIFF') {
-      workbench.printBanner();
-      await workbench.runDiff('/etc/ssh/sshd_config');
-      await workbench.terminate();
-    } else {
-      // Default: Direct Interactive Shell
-      await workbench.start();
+  if (isElevateRequested) {
+    let justification = cliJustification;
+    if (!justification) {
+      justification = await term.ask(colors.bold(colors.yellow('Enter mandatory business justification for root elevation: ')));
     }
-  });
+    if (!justification || justification.trim() === '') {
+      console.log(colors.fail('\n✖ Elevation cancelled: Business justification is mandatory for JIT root access.'));
+      term.close();
+      process.exit(1);
+    }
+
+    console.log(colors.cyan('\n[1/3] Verifying privilege elevation entitlement with Policy Service...'));
+    const elevationRes = await gatewayClient.requestRootElevation({
+      assetId: selectedAsset.id,
+      justification: justification.trim()
+    });
+    console.log(colors.green(`      ✔ Policy Service: ${elevationRes.policyStatus} (Elevation UUID: ${elevationRes.elevationId})`));
+
+    console.log(colors.cyan('[2/3] Checking out ephemeral root credentials via Vault...'));
+    await VaultResolver.withEphemeralRootCredentials(selectedAsset.credentialRef, {
+      justification: justification.trim(),
+      elevationId: elevationRes.elevationId
+    }, async (creds) => {
+      console.log(colors.green(`      ✔ Vault: Ephemeral root secret resolved (${creds.vaultPath})`));
+      console.log(colors.cyan('[3/3] Establishing secure root transport channel...'));
+
+      const session = new SshSession(selectedAsset, creds);
+      await session.connect();
+
+      console.log(colors.green(`✔ Connected to ${selectedAsset.hostname} with authorized ROOT privileges.\n`));
+
+      const workbench = new ScmWorkbench(selectedAsset, session);
+
+      if (mode === 'SCAN') {
+        workbench.printBanner();
+        await workbench.runMicroservicesInspection();
+        await workbench.terminate();
+      } else if (mode === 'DIFF') {
+        workbench.printBanner();
+        await workbench.runDiff('/etc/ssh/sshd_config');
+        await workbench.terminate();
+      } else {
+        await workbench.start();
+      }
+    });
+  } else {
+    console.log(colors.muted(`[✓] Resolving credentials via Vault: ${selectedAsset.credentialRef}`));
+
+    await VaultResolver.withEphemeralCredentials(selectedAsset.credentialRef, async (creds) => {
+      console.log(colors.muted('[✓] Ephemeral credentials loaded into memory buffer'));
+      console.log(colors.muted('[✓] Establishing secure transport channel...'));
+
+      const session = new SshSession(selectedAsset, creds);
+      await session.connect();
+
+      console.log(colors.green(`✔ Connected to ${selectedAsset.hostname} successfully.\n`));
+
+      const workbench = new ScmWorkbench(selectedAsset, session);
+
+      if (mode === 'SCAN') {
+        workbench.printBanner();
+        await workbench.runMicroservicesInspection();
+        await workbench.terminate();
+      } else if (mode === 'DIFF') {
+        workbench.printBanner();
+        await workbench.runDiff('/etc/ssh/sshd_config');
+        await workbench.terminate();
+      } else {
+        // Default: Direct Interactive Shell
+        await workbench.start();
+      }
+    });
+  }
 
   term.close();
 }

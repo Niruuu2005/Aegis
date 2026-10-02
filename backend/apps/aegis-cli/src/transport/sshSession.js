@@ -26,6 +26,19 @@ const SIMULATED_OUTPUTS = {
   'sysctl fs.protected_symlinks': 'fs.protected_symlinks = 0\n'
 };
 
+// Phase 1c: Simulated privileged outputs unlocked exclusively under authorized root access
+const SIMULATED_ROOT_OUTPUTS = {
+  'whoami': 'root\n',
+  'id': 'uid=0(root) gid=0(root) groups=0(root)\n',
+  'pwd': '/root\n',
+  'cat /etc/shadow': 'root:$6$rounds=656000$saltsalt$98Qy0l2wX9zM:19200:0:99999:7:::\ndaemon:*:19000:0:99999:7:::\naegis-audit:*:19200:0:99999:7:::\n',
+  'grep "^root:" /etc/shadow': 'root:$6$rounds=656000$saltsalt$98Qy0l2wX9zM:19200:0:99999:7:::\n',
+  'cat /etc/sudoers': '# /etc/sudoers\nDefaults env_reset\nroot ALL=(ALL:ALL) ALL\n%sudo ALL=(ALL:ALL) ALL\naegis-audit ALL=(ALL) NOPASSWD: /bin/cat, /bin/grep, /bin/sysctl\n',
+  'cat /var/log/audit/audit.log': 'type=SYSCALL arch=c000003e syscall=2 success=yes exit=3 pid=1402 comm="cat" exe="/bin/cat" key="audit-scm"\ntype=CONFIG_CHANGE op=add_rule key="scm_audit" list=4 res=1\n',
+  'iptables -L': 'Chain INPUT (policy ACCEPT)\ntarget prot opt source destination\nACCEPT all -- anywhere anywhere\nChain FORWARD (policy ACCEPT)\ntarget prot opt source destination\nChain OUTPUT (policy ACCEPT)\ntarget prot opt source destination\n',
+  'iptables -L -n -v': 'Chain INPUT (policy DROP 12 packets, 720 bytes)\n pkts bytes target     prot opt in     out     source               destination\n 104K   18M ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0\n'
+};
+
 export class SshSession {
   constructor(asset, credentials = {}) {
     this.asset = asset;
@@ -35,6 +48,9 @@ export class SshSession {
     this.client = null;
     this.isConnected = false;
     this.isSimulation = false;
+    this.isElevated = !!credentials.isAuthorizedElevated;
+    this.activeJustification = credentials.justification || null;
+    this.elevationId = credentials.elevationId || null;
   }
 
   /**
@@ -42,8 +58,15 @@ export class SshSession {
    */
   async connect() {
     const username = (this.credentials.username || 'aegis-audit').toLowerCase();
-    if (username === 'root') {
+    if (username === 'root' && !this.credentials.isAuthorizedElevated) {
       throw new Error('ACCESS DENIED: Direct root SSH login is strictly prohibited by Aegis SCM policy. SCM inspection must use an unprivileged audit identity.');
+    }
+
+    if (this.credentials.isAuthorizedElevated) {
+      this.isElevated = true;
+      this.activeJustification = this.credentials.justification;
+      this.elevationId = this.credentials.elevationId;
+      logger.info('Authorized JIT root connection initialized for target', { host: this.host, elevationId: this.elevationId });
     }
 
     // If credentials don't provide a private key, or target is flagged for simulation
@@ -109,6 +132,38 @@ export class SshSession {
   }
 
   /**
+   * Phase 1c: Transitions session to elevated root inspection mode
+   */
+  elevate({ justification, elevationId, rootCredentials } = {}) {
+    this.isElevated = true;
+    this.activeJustification = justification || 'Authorized JIT SCM Deep Inspection';
+    this.elevationId = elevationId || `elev-${Date.now().toString(36)}`;
+    if (rootCredentials) {
+      this.rootCredentials = rootCredentials;
+    }
+    logger.info('SSH session privilege elevated to root', {
+      host: this.host,
+      elevationId: this.elevationId,
+      justification: this.activeJustification
+    });
+  }
+
+  /**
+   * Phase 1c: Demotes session back to unprivileged audit user
+   */
+  dropPrivilege() {
+    this.isElevated = false;
+    const oldElevationId = this.elevationId;
+    this.activeJustification = null;
+    this.elevationId = null;
+    this.rootCredentials = null;
+    logger.info('SSH session privilege demoted to unprivileged audit', {
+      host: this.host,
+      previousElevationId: oldElevationId
+    });
+  }
+
+  /**
    * Executes a command on target (or via simulation engine if target daemon is offline)
    */
   async exec(command) {
@@ -118,14 +173,47 @@ export class SshSession {
 
     if (this.isSimulation) {
       const trimmed = command.trim();
-      let output = SIMULATED_OUTPUTS[trimmed];
+
+      // Check restricted root files if unprivileged
+      if (!this.isElevated) {
+        if (trimmed.includes('/etc/shadow')) {
+          return { stdout: '', stderr: 'cat: /etc/shadow: Permission denied\n', exitCode: 1, simulated: true };
+        }
+        if (trimmed.includes('/etc/sudoers')) {
+          return { stdout: '', stderr: 'cat: /etc/sudoers: Permission denied\n', exitCode: 1, simulated: true };
+        }
+        if (trimmed.includes('/var/log/audit')) {
+          return { stdout: '', stderr: 'cat: /var/log/audit/audit.log: Permission denied\n', exitCode: 1, simulated: true };
+        }
+        if (trimmed.startsWith('iptables')) {
+          return { stdout: '', stderr: 'iptables: Permission denied (you must be root)\n', exitCode: 1, simulated: true };
+        }
+      }
+
+      let output;
+      if (this.isElevated && SIMULATED_ROOT_OUTPUTS[trimmed]) {
+        output = SIMULATED_ROOT_OUTPUTS[trimmed];
+      } else {
+        output = SIMULATED_OUTPUTS[trimmed];
+      }
+
       if (output === undefined) {
         if (trimmed.startsWith('cat ')) {
-          output = `[SCM Content: ${trimmed.slice(4)}]\n# Aegis Target Configuration File\nsetting_enabled=true\n`;
+          const filePath = trimmed.slice(4).trim();
+          if (filePath === '/etc/shadow' && this.isElevated) {
+            output = SIMULATED_ROOT_OUTPUTS['cat /etc/shadow'];
+          } else if (filePath === '/etc/sudoers' && this.isElevated) {
+            output = SIMULATED_ROOT_OUTPUTS['cat /etc/sudoers'];
+          } else if (filePath === '/var/log/audit/audit.log' && this.isElevated) {
+            output = SIMULATED_ROOT_OUTPUTS['cat /var/log/audit/audit.log'];
+          } else {
+            output = `[SCM Content: ${filePath}]\n# Aegis Target Configuration File\nsetting_enabled=true\n`;
+          }
         } else if (trimmed.startsWith('sysctl ')) {
           output = `${trimmed.slice(7)} = 0\n`;
         } else {
-          output = `[SCM Target ${this.host}] Output of '${trimmed}': compliant\n`;
+          const userPrefix = this.isElevated ? 'root' : 'aegis-audit';
+          output = `[SCM Target ${this.host} (${userPrefix})] Output of '${trimmed}': compliant\n`;
         }
       }
       return {
@@ -137,7 +225,12 @@ export class SshSession {
     }
 
     return new Promise((resolve) => {
-      this.client.exec(command, (err, stream) => {
+      // In live SSH, if elevated and connected as unprivileged user, wrap command safely
+      const execCommand = (this.isElevated && this.credentials.username !== 'root')
+        ? `sudo -n /bin/sh -c ${JSON.stringify(command)}`
+        : command;
+
+      this.client.exec(execCommand, (err, stream) => {
         if (err) {
           return resolve({ stdout: '', stderr: err.message, exitCode: 1 });
         }

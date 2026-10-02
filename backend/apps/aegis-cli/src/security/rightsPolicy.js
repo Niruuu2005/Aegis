@@ -91,9 +91,10 @@ export const RIGHTS_DENIED_POLICY = Object.freeze([
  * Handles subshell, compound operators (&&, ||, ;, |), and direct invocations.
  *
  * @param {string} command - Shell command string entered by operator
+ * @param {object} [options] - Optional evaluation context (e.g. { isElevated: boolean })
  * @returns {{ allowed: boolean, violation: null | { category: string, label: string, reason: string, matchedPattern: string, command: string } }}
  */
-export function validateCommand(command) {
+export function validateCommand(command, options = {}) {
   if (!command || typeof command !== 'string') {
     return { allowed: true, violation: null };
   }
@@ -103,11 +104,20 @@ export function validateCommand(command) {
     return { allowed: true, violation: null };
   }
 
+  const isElevated = !!(options && options.isElevated);
+
   // Split compound commands by semicolon or logical operators for granular evaluation
   // while preserving full-line checks (e.g. redirection operators anywhere in line)
   const segments = trimmed.split(/&&|\|\||;/).map(s => s.trim()).filter(Boolean);
 
   for (const rule of RIGHTS_DENIED_POLICY) {
+    // If the operator has already obtained authorized JIT root elevation,
+    // skip the ROOT_ESCALATION checks since identity is already root.
+    // Zero-mutation rules (FILE_WRITE, PERMISSION_MODIFY, FILE_DELETE) remain strictly active!
+    if (isElevated && rule.category === RIGHTS_DENIED_CATEGORIES.ROOT_ESCALATION) {
+      continue;
+    }
+
     for (const pattern of rule.patterns) {
       // 1. Check full command string (crucial for redirection like `cat file > /tmp/out`)
       if (pattern.test(trimmed)) {
@@ -116,7 +126,9 @@ export function validateCommand(command) {
           violation: {
             category: rule.category,
             label: rule.label,
-            reason: rule.description,
+            reason: rule.category === RIGHTS_DENIED_CATEGORIES.ROOT_ESCALATION
+              ? 'Direct unmanaged root escalation is prohibited. Use the microservice-governed \'elevate\' command with business justification for authorized JIT root inspection.'
+              : rule.description,
             matchedPattern: pattern.toString(),
             command: trimmed
           }
@@ -131,7 +143,9 @@ export function validateCommand(command) {
             violation: {
               category: rule.category,
               label: rule.label,
-              reason: rule.description,
+              reason: rule.category === RIGHTS_DENIED_CATEGORIES.ROOT_ESCALATION
+                ? 'Direct unmanaged root escalation is prohibited. Use the microservice-governed \'elevate\' command with business justification for authorized JIT root inspection.'
+                : rule.description,
               matchedPattern: pattern.toString(),
               command: segment
             }
@@ -146,12 +160,18 @@ export function validateCommand(command) {
 
 /**
  * Validates credentials to enforce: Direct root SSH login is denied
+ * unless authorized via Phase 1c JIT elevation workflow
  *
  * @param {object} credentials - Ephemeral credentials object
- * @throws {ProblemDetailsException} If username is 'root'
+ * @throws {ProblemDetailsException} If username is 'root' without isAuthorizedElevated
  */
 export function validateCredentials(credentials) {
   if (!credentials) return true;
+
+  // Phase 1c: Allow root credentials if explicitly authorized via JIT elevation workflow
+  if (credentials.isAuthorizedElevated === true) {
+    return true;
+  }
 
   const username = (credentials.username || credentials.user || '').trim().toLowerCase();
   if (username === 'root') {
