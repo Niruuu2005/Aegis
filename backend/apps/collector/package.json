@@ -1,0 +1,19 @@
+{
+  "name": "@aegis/collector",
+  "version": "1.0.0",
+  "description": "AEGIS SCM Outbound Secure Execution Plane & Collector Daemon",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "@aegis/contracts": "*",
+    "@aegis/logger": "*",
+    "@aegis/messaging": "*",
+    "express": "^4.21.0",
+    "ssh2": "^1.15.0"
+  },
+  "devDependencies": {}
+}

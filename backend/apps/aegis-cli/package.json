@@ -1,0 +1,19 @@
+{
+  "name": "@aegis/cli",
+  "version": "1.0.0",
+  "description": "AEGIS SCM Interactive Fleet & Device Connection CLI",
+  "type": "module",
+  "bin": {
+    "aegis": "./bin/aegis.js"
+  },
+  "scripts": {
+    "start": "node bin/aegis.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "@aegis/contracts": "*",
+    "@aegis/logger": "*",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {}
+}

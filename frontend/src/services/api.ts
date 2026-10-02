@@ -57,13 +57,13 @@ const TOKEN_KEY = 'aegis_access_token';
 const API_URL_KEY = 'aegis_api_base_url';
 const DEMO_MODE_KEY = 'aegis_demo_mode';
 
-// Configurable Base URL: default to http://localhost:8080/api/v1
+// Configurable Base URL: default to http://localhost:8081/api/v1
 export function getApiBaseUrl(): string {
-  if (typeof window === 'undefined') return 'http://localhost:8080/api/v1';
+  if (typeof window === 'undefined') return 'http://localhost:8081/api/v1';
   return (
     localStorage.getItem(API_URL_KEY) ||
     (import.meta as any).env?.VITE_API_BASE_URL ||
-    'http://localhost:8080/api/v1'
+    'http://localhost:8081/api/v1'
   );
 }
 

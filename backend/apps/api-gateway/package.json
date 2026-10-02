@@ -1,0 +1,17 @@
+{
+  "name": "@aegis/api-gateway",
+  "version": "1.0.0",
+  "description": "AEGIS SCM API Gateway and BFF Router",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "@aegis/contracts": "*",
+    "@aegis/logger": "*",
+    "express": "^4.21.0"
+  },
+  "devDependencies": {}
+}

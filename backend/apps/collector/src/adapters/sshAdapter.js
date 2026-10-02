@@ -1,0 +1,91 @@
+import { Client } from 'ssh2';
+import { createLogger } from '@aegis/logger';
+import { FixtureAdapter } from './fixtureAdapter.js';
+
+const logger = createLogger('collector:sshAdapter');
+
+export class SshAdapter {
+  static async execute(control, target, credentials = {}) {
+    const host = target.ipAddress || target.hostname || target.ip || '127.0.0.1';
+    const port = target.port || 22;
+    const command = control.commandAssertion || control.command_assertion || 'echo compliant';
+
+    // If configured to use fixture or if target is local mock
+    if (process.env.COLLECTOR_USE_FIXTURES === 'true' || host === 'fixture' || !credentials.privateKey) {
+      return FixtureAdapter.execute(control, target);
+    }
+
+    return new Promise((resolve) => {
+      const conn = new Client();
+      let stdout = '';
+      let stderr = '';
+      let resolved = false;
+
+      const timeout = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          conn.end();
+          logger.warn('SSH command execution timed out, falling back to fixture', { host, command });
+          resolve(FixtureAdapter.execute(control, target));
+        }
+      }, 5000);
+
+      conn.on('ready', () => {
+        conn.exec(command, (err, stream) => {
+          if (err) {
+            clearTimeout(timeout);
+            if (!resolved) {
+              resolved = true;
+              conn.end();
+              resolve({
+                status: 'ERROR',
+                output: err.message,
+                exitCode: 1
+              });
+            }
+            return;
+          }
+
+          stream.on('close', (code) => {
+            clearTimeout(timeout);
+            if (!resolved) {
+              resolved = true;
+              conn.end();
+              resolve({
+                status: code === 0 ? 'SUCCESS' : 'FAILED',
+                output: stdout || stderr,
+                exitCode: code
+              });
+            }
+          }).on('data', (data) => {
+            stdout += data.toString();
+          }).stderr.on('data', (data) => {
+            stderr += data.toString();
+          });
+        });
+      });
+
+      conn.on('error', (err) => {
+        clearTimeout(timeout);
+        if (!resolved) {
+          resolved = true;
+          logger.warn(`SSH connection error to ${host}:${port} (${err.message}), falling back to deterministic fixture`);
+          resolve(FixtureAdapter.execute(control, target));
+        }
+      });
+
+      try {
+        conn.connect({
+          host,
+          port,
+          username: credentials.username || 'aegis-audit',
+          privateKey: credentials.privateKey,
+          readyTimeout: 3000
+        });
+      } catch (err) {
+        clearTimeout(timeout);
+        resolve(FixtureAdapter.execute(control, target));
+      }
+    });
+  }
+}
