@@ -30,24 +30,34 @@ async function start() {
             controlId: resultEnvelope.control?.id
           });
 
+          const assetId = resultEnvelope.assetId || resultEnvelope.evidence?.targetId;
+          const control = resultEnvelope.control || (resultEnvelope.evidence?.controlId ? {
+            id: resultEnvelope.evidence.controlId,
+            controlCode: resultEnvelope.evidence.controlId,
+            title: `Control ${resultEnvelope.evidence.controlId}`,
+            severity: 'HIGH'
+          } : null);
+          const evidence = resultEnvelope.evidence;
+
           // Ingest finding if control & evidence are provided
-          if (resultEnvelope.assetId && resultEnvelope.control && resultEnvelope.evidence) {
+          if (assetId && control && evidence) {
             await ingestScanResult({
-              assetId: resultEnvelope.assetId,
-              assessmentId: resultEnvelope.assessmentId,
+              assetId,
+              assessmentId: resultEnvelope.assessmentId || resultEnvelope.jobId,
               policyVersionId: resultEnvelope.policyVersionId,
-              control: resultEnvelope.control,
-              evidence: resultEnvelope.evidence,
-              assetCriticality: resultEnvelope.assetCriticality,
-              exposureLevel: resultEnvelope.exposureLevel
+              control,
+              evidence,
+              assetCriticality: resultEnvelope.assetCriticality || 'tier_2',
+              exposureLevel: resultEnvelope.exposureLevel || 'internal_prod'
             });
 
             // Capture configuration snapshot for drift detection
-            if (resultEnvelope.evidence.parsedState) {
+            const rawState = evidence.parsedState || evidence.output;
+            if (rawState) {
               await captureSnapshot({
-                assetId: resultEnvelope.assetId,
-                assessmentId: resultEnvelope.assessmentId,
-                rawState: resultEnvelope.evidence.parsedState,
+                assetId,
+                assessmentId: resultEnvelope.assessmentId || resultEnvelope.jobId,
+                rawState: typeof rawState === 'object' ? rawState : { output: rawState },
                 isGolden: false
               });
             }

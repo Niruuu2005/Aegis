@@ -9,6 +9,8 @@ import {
   FindingStatus,
   FindingSeverity,
   RemediationFormat,
+  RemediationStatus,
+  RemediationStrategy,
   isValidVaultUri, 
   isValidUuid, 
   successResponse, 
@@ -39,6 +41,18 @@ describe('Contracts Unit Tests', () => {
     assert.equal(RemediationFormat.BASH, 'bash');
     assert.equal(RemediationFormat.POWERSHELL, 'powershell');
     assert.throws(() => { FindingStatus.MUTATED = 'MUTATED'; });
+  });
+
+  test('RemediationStatus and RemediationStrategy enums are defined and frozen', () => {
+    assert.equal(RemediationStatus.DRAFT, 'DRAFT');
+    assert.equal(RemediationStatus.APPROVED, 'APPROVED');
+    assert.equal(RemediationStatus.PREFLIGHT_CAPTURED, 'PREFLIGHT_CAPTURED');
+    assert.equal(RemediationStatus.RESOLVED, 'RESOLVED');
+    assert.equal(RemediationStatus.ROLLED_BACK, 'ROLLED_BACK');
+    assert.equal(RemediationStrategy.ANSIBLE, 'ANSIBLE');
+    assert.equal(RemediationStrategy.BASH, 'BASH');
+    assert.equal(RemediationStrategy.POWERSHELL, 'POWERSHELL');
+    assert.throws(() => { RemediationStatus.UNKNOWN = 'UNKNOWN'; });
   });
 
   test('Vault URI validator enforces vault:// scheme', () => {

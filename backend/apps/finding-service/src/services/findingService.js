@@ -8,6 +8,7 @@ import { FindingStatus, ProblemDetailsException } from '@aegis/contracts';
 import { createLogger } from '@aegis/logger';
 import { calculateRiskScore, calculateSlaBreach } from './riskScoringService.js';
 import { evaluateEvidence } from './evidenceEvaluatorService.js';
+import { evaluateSuppressionMatch } from './suppressionEngine.js';
 
 const logger = createLogger('finding-service:service');
 
@@ -27,7 +28,16 @@ export async function ingestScanResult({
   const controlSeverity = (control.severity || 'medium').toLowerCase();
 
   if (evalResult.status === 'FAIL') {
-    const riskScore = calculateRiskScore({
+    // Check if failure matches an active suppression rule
+    const suppressionCheck = await evaluateSuppressionMatch({
+      assetId,
+      controlId: control.id || control.control_id,
+      evidence
+    });
+
+    const isSuppressed = suppressionCheck.isSuppressed;
+    const initialStatus = isSuppressed ? 'SUPPRESSED' : 'OPEN';
+    const riskScore = isSuppressed ? 0.0 : calculateRiskScore({
       assetCriticality,
       controlSeverity,
       exposureLevel
@@ -37,9 +47,10 @@ export async function ingestScanResult({
     const sql = `
       INSERT INTO findings (
         asset_id, control_id, control_title, policy_version_id, assessment_id,
-        severity, status, risk_score, evidence, remediation_guidance, sla_breach_at
+        severity, status, risk_score, evidence, remediation_guidance, sla_breach_at,
+        is_suppressed, suppression_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, 'OPEN', $7, $8, $9, $10)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       ON CONFLICT (asset_id, control_id, policy_version_id) 
       WHERE status IN ('OPEN', 'UNDER_REVIEW', 'EXCEPTION_GRANTED', 'FIXED_PENDING_VALIDATION')
       DO UPDATE SET
@@ -47,13 +58,21 @@ export async function ingestScanResult({
         evidence = EXCLUDED.evidence,
         risk_score = EXCLUDED.risk_score,
         assessment_id = EXCLUDED.assessment_id,
+        is_suppressed = EXCLUDED.is_suppressed,
+        suppression_id = EXCLUDED.suppression_id,
+        status = CASE WHEN EXCLUDED.is_suppressed THEN 'SUPPRESSED' ELSE findings.status END,
         updated_at = NOW()
       RETURNING *
     `;
 
     const evidencePayload = {
       ...evidence,
-      evaluation: evalResult
+      evaluation: evalResult,
+      suppression: suppressionCheck.rule ? {
+        suppressionId: suppressionCheck.rule.id,
+        name: suppressionCheck.rule.name,
+        justification: suppressionCheck.rule.justification
+      } : null
     };
 
     const { rows } = await db.query(sql, [
@@ -63,20 +82,24 @@ export async function ingestScanResult({
       policyVersionId,
       assessmentId || null,
       controlSeverity.toUpperCase(),
+      initialStatus,
       riskScore,
       JSON.stringify(evidencePayload),
       control.remediation_guidance || '',
-      slaBreachAt.toISOString()
+      slaBreachAt.toISOString(),
+      isSuppressed,
+      suppressionCheck.rule?.id || null
     ]);
 
     logger.info('Finding created or updated from scan evaluation', {
       findingId: rows[0].id,
       controlId: control.id,
       status: rows[0].status,
+      isSuppressed,
       riskScore
     });
 
-    return { evaluation: evalResult, finding: rows[0] };
+    return { evaluation: evalResult, finding: rows[0], isSuppressed };
   } else if (evalResult.status === 'PASS') {
     // If there was an active finding, mark it resolved
     const resolveSql = `
@@ -116,6 +139,7 @@ export async function listFindings({
   assetId,
   severity,
   status,
+  isSuppressed,
   slaBreached,
   limit = 50,
   offset = 0
@@ -134,6 +158,10 @@ export async function listFindings({
   if (status) {
     params.push(String(status).toUpperCase());
     conditions.push(`status = $${params.length}`);
+  }
+  if (isSuppressed !== undefined) {
+    params.push(isSuppressed === 'true' || isSuppressed === true);
+    conditions.push(`is_suppressed = $${params.length}`);
   }
   if (slaBreached === 'true' || slaBreached === true) {
     conditions.push(`sla_breach_at < NOW() AND status IN ('OPEN', 'UNDER_REVIEW')`);

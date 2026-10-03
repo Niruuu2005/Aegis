@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { successResponse, ProblemDetailsException, isValidUuid } from '@aegis/contracts';
 import * as auditLedgerService from '../services/auditLedgerService.js';
+import { tsaNotarizationService } from '../services/tsaNotarizationService.js';
 
 export const auditRouter = Router();
 
@@ -127,3 +128,59 @@ auditRouter.get('/attestation', async (req, res, next) => {
     next(err);
   }
 });
+
+// ==========================================
+// Domain 7.12: RFC 3161 Trusted Timestamping
+// & Public Blockchain Attestation Endpoints
+// ==========================================
+
+// POST /api/v1/audit/notarize/rfc3161
+// Notarizes the Merkle Audit Ledger root against RFC 3161 TSA and Blockchain Anchor
+auditRouter.post('/notarize/rfc3161', async (req, res, next) => {
+  try {
+    const { auditor, blockchain_network, authority, policy_oid } = req.body || {};
+    const result = await tsaNotarizationService.notarizeLedger({
+      auditor: auditor || 'SYSTEM-SEC-OFFICER',
+      blockchainNetwork: blockchain_network || 'ethereum-mainnet',
+      authority,
+      policyOid: policy_oid
+    });
+
+    res.status(201).json(successResponse(result, { correlationId: req.correlationId }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/audit/notarize/verify
+// Cryptographically verifies an RFC 3161 TimeStampToken against head hash
+auditRouter.post('/notarize/verify', async (req, res, next) => {
+  try {
+    const { token_der_b64, expected_head_hash } = req.body || {};
+    const result = await tsaNotarizationService.verifyNotarizationToken({
+      tokenDerB64: token_der_b64,
+      expectedHeadHash: expected_head_hash
+    });
+
+    res.status(200).json(successResponse(result, { correlationId: req.correlationId }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/audit/notarize
+// Lists historical RFC 3161 & Blockchain notarizations
+auditRouter.get('/notarize', async (req, res, next) => {
+  try {
+    const { limit = 20, offset = 0 } = req.query;
+    const items = await tsaNotarizationService.listNotarizations({
+      limit: parseInt(limit, 10),
+      offset: parseInt(offset, 10)
+    });
+
+    res.status(200).json(successResponse(items, { correlationId: req.correlationId }));
+  } catch (err) {
+    next(err);
+  }
+});
+

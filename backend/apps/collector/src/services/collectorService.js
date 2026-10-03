@@ -74,20 +74,80 @@ export class CollectorService {
 
     logger.info(`Starting execution of scan job ${jobId} for asset ${assetId}`, { jobId, correlationId });
 
-    // In a live environment, control list and target asset details are received in the job
-    // or queried. For autonomous execution:
-    const target = {
-      id: assetId,
-      osType: 'linux',
-      ipAddress: '127.0.0.1',
-      credentialRef: 'vault://linux/prod/audit'
-    };
+    // 1. Resolve target asset dynamically
+    let target = jobMessage.target;
+    if (!target) {
+      target = {
+        id: assetId,
+        osType: jobMessage.osType || 'linux',
+        ipAddress: jobMessage.ipAddress || '127.0.0.1',
+        port: jobMessage.port || 22,
+        credentialRef: jobMessage.credentialRef || 'vault://linux/prod/audit'
+      };
+      // Try resolving target metadata from asset-service if available
+      try {
+        const assetUrl = (process.env.ASSET_SERVICE_URL || 'http://localhost:3001').replace(/\/$/, '');
+        const res = await fetch(`${assetUrl}/api/v1/assets/${assetId}`, {
+          headers: { 'x-correlation-id': correlationId || '' },
+          signal: AbortSignal.timeout(1500)
+        });
+        if (res.ok) {
+          const body = await res.json();
+          const assetData = body.data || body;
+          target.ipAddress = assetData.ipAddress || assetData.ip_address || target.ipAddress;
+          target.osType = assetData.osType || assetData.os_type || target.osType;
+          target.credentialRef = assetData.credentialRef || assetData.credential_ref || target.credentialRef;
+          target.hostname = assetData.hostname || target.hostname;
+        }
+      } catch (err) {
+        logger.debug('Asset service lookup deferred, using job target parameters', { assetId, error: err.message });
+      }
+    }
 
-    const controls = [
-      { controlCode: 'CIS-LNX-SSH-01', commandAssertion: 'grep "^PermitRootLogin" /etc/ssh/sshd_config' },
-      { controlCode: 'CIS-LNX-SSH-02', commandAssertion: 'grep "^Protocol" /etc/ssh/sshd_config' },
-      { controlCode: 'CIS-LNX-PW-01', commandAssertion: 'grep "^PASS_MIN_LEN" /etc/login.defs' }
-    ];
+    // 2. Resolve controls dynamically
+    let controls = jobMessage.controls;
+    if (!controls || !Array.isArray(controls) || controls.length === 0) {
+      // Try resolving from policy-service if available
+      try {
+        const policyUrl = (process.env.POLICY_SERVICE_URL || 'http://localhost:3002').replace(/\/$/, '');
+        const res = await fetch(`${policyUrl}/api/v1/policies/${policyId}`, {
+          headers: { 'x-correlation-id': correlationId || '' },
+          signal: AbortSignal.timeout(1500)
+        });
+        if (res.ok) {
+          const body = await res.json();
+          const policyData = body.data || body;
+          if (Array.isArray(policyData.controls) && policyData.controls.length > 0) {
+            controls = policyData.controls.map(c => ({
+              id: c.id,
+              controlCode: c.controlCode || c.control_code,
+              commandAssertion: c.commandAssertion || c.command_assertion,
+              expectedValue: c.expectedValue || c.expected_value,
+              severity: c.severity || 'HIGH',
+              title: c.title
+            }));
+          }
+        }
+      } catch (err) {
+        logger.debug('Policy service lookup deferred, using standard baseline controls', { policyId, error: err.message });
+      }
+    }
+
+    // Baseline fallback if controls still unpopulated
+    if (!controls || controls.length === 0) {
+      const isWin = (target.osType || '').toLowerCase().includes('win');
+      controls = isWin
+        ? [
+            { controlCode: 'CIS-WIN-SMB-01', commandAssertion: 'Get-ItemProperty -Path "HKLM:\\System\\CurrentControlSet\\Services\\LanmanServer\\Parameters" -Name SMB1', severity: 'HIGH' },
+            { controlCode: 'CIS-WIN-UAC-01', commandAssertion: 'Get-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name EnableLUA', severity: 'HIGH' },
+            { controlCode: 'CIS-WIN-AUDIT-01', commandAssertion: 'auditpol /get /category:*', severity: 'MEDIUM' }
+          ]
+        : [
+            { controlCode: 'CIS-LNX-SSH-01', commandAssertion: 'grep "^PermitRootLogin" /etc/ssh/sshd_config', severity: 'HIGH' },
+            { controlCode: 'CIS-LNX-SSH-02', commandAssertion: 'grep "^Protocol" /etc/ssh/sshd_config', severity: 'HIGH' },
+            { controlCode: 'CIS-LNX-PW-01', commandAssertion: 'grep "^PASS_MIN_LEN" /etc/login.defs', severity: 'MEDIUM' }
+          ];
+    }
 
     const collectedEvidences = [];
     for (const ctrl of controls) {
@@ -99,13 +159,19 @@ export class CollectorService {
       });
       collectedEvidences.push(ev);
 
-      // Publish individual evidence result onto scm.scan.results
+      // Publish standardized evidence envelope onto scm.scan.results
       if (this.brokerClient) {
         await this.brokerClient.publishResult({
           type: 'EVIDENCE_COLLECTED',
+          assessmentId: jobMessage.assessmentId || jobId,
           jobId,
+          assetId: target.id || assetId,
+          policyVersionId: jobMessage.policyVersionId || policyId,
+          control: ctrl,
           evidence: ev,
-          correlationId
+          correlationId,
+          collectedAt: ev.collectedAt,
+          collectorId: this.collectorId
         }, { correlationId });
       }
     }

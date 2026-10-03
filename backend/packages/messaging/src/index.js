@@ -7,10 +7,20 @@ const logger = createLogger('messaging:broker');
 export const Topology = Object.freeze({
   EXCHANGE: 'scm.topic',
   QUEUE_SCAN_JOBS: 'scm.scan.jobs',
+  QUEUE_ORCHESTRATOR_JOBS: 'scm.scan.jobs',
+  QUEUE_COLLECTOR_JOBS: 'scm.collector.jobs',
   QUEUE_SCAN_RESULTS: 'scm.scan.results',
   QUEUE_SCAN_DLQ: 'scm.scan.jobs.dlq',
   ROUTING_KEY_SCAN_JOB: 'scm.scan.job.dispatch',
-  ROUTING_KEY_SCAN_RESULT: 'scm.scan.result.submit'
+  ROUTING_KEY_COLLECTOR_JOB: 'scm.collector.job.dispatch',
+  ROUTING_KEY_SCAN_RESULT: 'scm.scan.result.submit',
+
+  // Closed-loop remediation topology
+  QUEUE_REMEDIATION_JOBS: 'scm.remediation.jobs',
+  QUEUE_REMEDIATION_RESULTS: 'scm.remediation.results',
+  QUEUE_REMEDIATION_DLQ: 'scm.remediation.jobs.dlq',
+  ROUTING_KEY_REMEDIATION_JOB: 'scm.remediation.job.dispatch',
+  ROUTING_KEY_REMEDIATION_RESULT: 'scm.remediation.result.submit'
 });
 
 /**
@@ -94,8 +104,9 @@ export async function setupTopology(channel) {
 
   // Dead Letter Queue
   await channel.assertQueue(Topology.QUEUE_SCAN_DLQ, { durable: true });
+  await channel.assertQueue(Topology.QUEUE_REMEDIATION_DLQ, { durable: true });
 
-  // Main Scan Jobs Queue with DLQ routing
+  // Main Scan Jobs Queue (consumed by job-orchestrator)
   await channel.assertQueue(Topology.QUEUE_SCAN_JOBS, {
     durable: true,
     deadLetterExchange: '',
@@ -103,9 +114,29 @@ export async function setupTopology(channel) {
   });
   await channel.bindQueue(Topology.QUEUE_SCAN_JOBS, Topology.EXCHANGE, 'scm.scan.job.#');
 
+  // Main Collector Jobs Queue (routed by job-orchestrator, consumed by collector)
+  await channel.assertQueue(Topology.QUEUE_COLLECTOR_JOBS, {
+    durable: true,
+    deadLetterExchange: '',
+    deadLetterRoutingKey: Topology.QUEUE_SCAN_DLQ
+  });
+  await channel.bindQueue(Topology.QUEUE_COLLECTOR_JOBS, Topology.EXCHANGE, 'scm.collector.job.#');
+
   // Main Scan Results Queue
   await channel.assertQueue(Topology.QUEUE_SCAN_RESULTS, { durable: true });
   await channel.bindQueue(Topology.QUEUE_SCAN_RESULTS, Topology.EXCHANGE, 'scm.scan.result.#');
+
+  // Remediation Jobs Queue with DLQ routing
+  await channel.assertQueue(Topology.QUEUE_REMEDIATION_JOBS, {
+    durable: true,
+    deadLetterExchange: '',
+    deadLetterRoutingKey: Topology.QUEUE_REMEDIATION_DLQ
+  });
+  await channel.bindQueue(Topology.QUEUE_REMEDIATION_JOBS, Topology.EXCHANGE, 'scm.remediation.job.#');
+
+  // Remediation Results Queue
+  await channel.assertQueue(Topology.QUEUE_REMEDIATION_RESULTS, { durable: true });
+  await channel.bindQueue(Topology.QUEUE_REMEDIATION_RESULTS, Topology.EXCHANGE, 'scm.remediation.result.#');
 
   logger.info('AMQP Exchange and Queue topology configured successfully.');
 }
@@ -151,9 +182,33 @@ export async function createBrokerClient({ url, inMemoryFallback = true } = {}) 
         timestamp: Date.now()
       });
     },
+    async publishCollectorJob(jobPayload, { correlationId } = {}) {
+      const buffer = Buffer.from(JSON.stringify(jobPayload));
+      return channel.sendToQueue(Topology.QUEUE_COLLECTOR_JOBS, buffer, {
+        persistent: true,
+        correlationId: correlationId || jobPayload.correlationId || `corr-${Date.now()}`,
+        timestamp: Date.now()
+      });
+    },
     async publishResult(resultPayload, { correlationId } = {}) {
       const buffer = Buffer.from(JSON.stringify(resultPayload));
       return channel.sendToQueue(Topology.QUEUE_SCAN_RESULTS, buffer, {
+        persistent: true,
+        correlationId: correlationId || resultPayload.correlationId || `corr-${Date.now()}`,
+        timestamp: Date.now()
+      });
+    },
+    async publishRemediationJob(jobPayload, { correlationId } = {}) {
+      const buffer = Buffer.from(JSON.stringify(jobPayload));
+      return channel.sendToQueue(Topology.QUEUE_REMEDIATION_JOBS, buffer, {
+        persistent: true,
+        correlationId: correlationId || jobPayload.correlationId || `corr-${Date.now()}`,
+        timestamp: Date.now()
+      });
+    },
+    async publishRemediationResult(resultPayload, { correlationId } = {}) {
+      const buffer = Buffer.from(JSON.stringify(resultPayload));
+      return channel.sendToQueue(Topology.QUEUE_REMEDIATION_RESULTS, buffer, {
         persistent: true,
         correlationId: correlationId || resultPayload.correlationId || `corr-${Date.now()}`,
         timestamp: Date.now()

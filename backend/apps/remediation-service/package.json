@@ -1,0 +1,20 @@
+{
+  "name": "@aegis/remediation-service",
+  "version": "1.0.0",
+  "description": "AEGIS SCM Closed-Loop Automated Remediation & Rollback Engine Microservice",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "@aegis/contracts": "*",
+    "@aegis/logger": "*",
+    "@aegis/messaging": "*",
+    "@aegis/vault-client": "*",
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {}
+}

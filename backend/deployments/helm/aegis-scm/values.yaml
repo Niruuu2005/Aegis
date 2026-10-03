@@ -1,0 +1,157 @@
+# Default values for aegis-scm production Kubernetes deployment
+global:
+  environment: production
+  imageRegistry: ghcr.io/niruuu2005/aegis
+  imagePullPolicy: IfNotPresent
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+
+# Microservices Topologies
+services:
+  apiGateway:
+    name: api-gateway
+    replicas: 3
+    port: 8081
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits: { cpu: 1000m, memory: 512Mi }
+    hpa:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 12
+      targetCPUUtilizationPercentage: 70
+    pdb:
+      enabled: true
+      minAvailable: 2
+
+  assetService:
+    name: asset-service
+    replicas: 2
+    port: 3001
+    databaseUrl: postgresql://scm:scm@postgresql:5432/asset_db
+    resources:
+      requests: { cpu: 150m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 384Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+  policyService:
+    name: policy-service
+    replicas: 2
+    port: 3002
+    databaseUrl: postgresql://scm:scm@postgresql:5432/policy_db
+    resources:
+      requests: { cpu: 150m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 384Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+  assessmentService:
+    name: assessment-service
+    replicas: 3
+    port: 3003
+    databaseUrl: postgresql://scm:scm@postgresql:5432/assessment_db
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits: { cpu: 1000m, memory: 512Mi }
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 75
+    pdb: { enabled: true, minAvailable: 1 }
+
+  jobOrchestrator:
+    name: job-orchestrator
+    replicas: 2
+    port: 3004
+    resources:
+      requests: { cpu: 150m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 384Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+  collector:
+    name: collector
+    replicas: 3
+    port: 3005
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits: { cpu: 1000m, memory: 512Mi }
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCPUUtilizationPercentage: 80
+    pdb: { enabled: true, minAvailable: 1 }
+
+  findingService:
+    name: finding-service
+    replicas: 2
+    port: 3006
+    databaseUrl: postgresql://scm:scm@postgresql:5432/finding_db
+    resources:
+      requests: { cpu: 150m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 384Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+  auditService:
+    name: audit-service
+    replicas: 2
+    port: 3007
+    databaseUrl: postgresql://scm:scm@postgresql:5432/audit_db
+    resources:
+      requests: { cpu: 200m, memory: 256Mi }
+      limits: { cpu: 800m, memory: 512Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+  remediationService:
+    name: remediation-service
+    replicas: 2
+    port: 3008
+    databaseUrl: postgresql://scm:scm@postgresql:5432/remediation_db
+    resources:
+      requests: { cpu: 200m, memory: 256Mi }
+      limits: { cpu: 800m, memory: 512Mi }
+    pdb: { enabled: true, minAvailable: 1 }
+
+# Shared Infrastructure
+rabbitmq:
+  enabled: true
+  auth:
+    username: scm
+    password: scm-secure-broker-password
+  metrics:
+    enabled: true
+
+postgresql:
+  enabled: true
+  auth:
+    username: scm
+    password: scm-secure-database-password
+    database: scm_platform
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+  hosts:
+    - host: aegis.defense.gov
+      paths:
+        - path: /
+          pathType: Prefix
+          service: api-gateway
+  tls:
+    - secretName: aegis-tls-certificate
+      hosts:
+        - aegis.defense.gov

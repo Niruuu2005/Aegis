@@ -1,0 +1,19 @@
+{{- range $key, $svc := .Values.services }}
+{{- if and $svc.pdb $svc.pdb.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "aegis-scm.fullname" $ }}-{{ $svc.name }}-pdb
+  labels:
+    {{- include "aegis-scm.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $svc.name }}
+spec:
+  minAvailable: {{ $svc.pdb.minAvailable | default 1 }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "aegis-scm.name" $ }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $svc.name }}
+{{- end }}
+{{- end }}

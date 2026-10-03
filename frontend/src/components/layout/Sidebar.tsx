@@ -20,6 +20,9 @@ import {
   Lock,
   Activity,
   Layers,
+  Wrench,
+  Network,
+  GitCommit,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -31,6 +34,9 @@ export type PageId =
   | 'scans'
   | 'findings'
   | 'drift'
+  | 'remediations'
+  | 'mesh-topology'
+  | 'tracing'
   | 'compliance-matrix'
   | 'exceptions'
   | 'reports'
@@ -109,6 +115,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
       permission: 'asset.read',
       badge: 'ACTIVE',
       badgeType: 'live',
+    },
+    {
+      id: 'remediations',
+      label: 'Remediations & Rollback',
+      icon: Wrench,
+      permission: 'finding.read',
+      badge: 'AUTO',
+      badgeType: 'live',
+    },
+    {
+      id: 'mesh-topology',
+      label: 'Service Mesh (mTLS)',
+      icon: Network,
+      permission: 'asset.read',
+      badge: 'STRICT',
+      badgeType: 'live',
+    },
+    {
+      id: 'tracing',
+      label: 'Distributed Tracing',
+      icon: GitCommit,
+      permission: 'audit.read',
+      badge: 'OTLP',
     },
     {
       id: 'compliance-matrix',

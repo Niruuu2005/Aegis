@@ -135,6 +135,35 @@ describe('Collector HTTP & Execution Plane Unit Tests', () => {
     assert.ok(receivedResults.length >= 3);
   });
 
+  test('CollectorService executes Windows control inspection via WinrmAdapter with SHA-256 evidence integrity', async () => {
+    const winControl = {
+      controlCode: 'CIS-WIN-SEC-01',
+      commandAssertion: 'Get-ItemProperty -Path "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System"'
+    };
+    const winTarget = {
+      id: '00000000-0000-0000-0000-000000000002',
+      osType: 'windows',
+      credentialRef: 'vault://windows/staging/winrm'
+    };
+
+    const evidence = await collectorService.executeControlInspection({
+      jobId: 'job-win-5678',
+      control: winControl,
+      target: winTarget,
+      correlationId: 'corr-collector-win-test'
+    });
+
+    assert.equal(evidence.jobId, 'job-win-5678');
+    assert.equal(evidence.controlId, 'CIS-WIN-SEC-01');
+    assert.equal(evidence.targetId, winTarget.id);
+    assert.equal(evidence.status, 'SUCCESS');
+    assert.ok(evidence.output);
+    assert.equal(evidence.exitCode, 0);
+
+    const expectedHash = crypto.createHash('sha256').update(evidence.output).digest('hex');
+    assert.equal(evidence.sha256, expectedHash);
+  });
+
   test('Requests propagate and return X-Correlation-ID header', async () => {
     const customCorrelation = 'corr-collector-header-4444';
     const res = await fetch(`${baseUrl}/health/live`, {
@@ -143,3 +172,4 @@ describe('Collector HTTP & Execution Plane Unit Tests', () => {
     assert.equal(res.headers.get('x-correlation-id'), customCorrelation);
   });
 });
+

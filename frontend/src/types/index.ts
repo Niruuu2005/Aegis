@@ -453,3 +453,122 @@ export interface ComplianceMatrixResponse {
   frameworks: ComplianceFramework[];
 }
 
+export interface RemediationPlan {
+  id: string;
+  title: string;
+  description?: string;
+  asset_id: string;
+  finding_ids: string[];
+  status: 'DRAFT' | 'APPROVAL_PENDING' | 'APPROVED' | 'PREFLIGHT_CAPTURED' | 'EXECUTING' | 'VERIFYING' | 'RESOLVED' | 'FAILED' | 'ROLLING_BACK' | 'ROLLED_BACK' | 'CANCELLED';
+  strategy: 'ANSIBLE' | 'BASH' | 'POWERSHELL';
+  playbook_content: string;
+  inverse_rollback_script?: string;
+  preflight_snapshot_hash?: string;
+  requires_approval: boolean;
+  min_signatures_required: number;
+  signatures_count: number;
+  canary_percentage?: number;
+  canary_status?: string;
+  verification_status?: string;
+  rollback_triggered_at?: string;
+  rollback_reason?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RemediationApproval {
+  id: string;
+  plan_id: string;
+  approver_id: string;
+  role: string;
+  decision: 'APPROVED' | 'REJECTED';
+  signature_hash: string;
+  comment?: string;
+  created_at: string;
+}
+
+export interface RemediationFreezeWindow {
+  id: string;
+  name: string;
+  reason: string;
+  start_time: string;
+  end_time: string;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+}
+
+export interface MeshNode {
+  id: string;
+  service: string;
+  version: string;
+  spiffeId: string;
+  tlsMode: 'STRICT_MTLS' | 'PERMISSIVE';
+  cipherSuite: string;
+  certExpiry: string;
+  status: 'HEALTHY' | 'DEGRADED' | 'DOWN';
+  activeConnections: number;
+  circuitBreakerTripped: boolean;
+}
+
+export interface MeshLink {
+  source: string;
+  target: string;
+  protocol: 'gRPC' | 'HTTP/2' | 'AMQP';
+  mtlsEncrypted: boolean;
+  latencyMs: number;
+  errorRatePct: number;
+}
+
+export interface MeshTopologyResponse {
+  nodes: MeshNode[];
+  links: MeshLink[];
+  caRoot: {
+    issuer: string;
+    validUntil: string;
+    keyAlgorithm: string;
+  };
+}
+
+export interface TraceSpan {
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string;
+  serviceName: string;
+  name: string;
+  startTime: number;
+  durationMs: number;
+  statusCode: 'OK' | 'ERROR';
+  attributes: Record<string, any>;
+}
+
+export interface TraceSummary {
+  traceId: string;
+  rootService: string;
+  operation: string;
+  startTime: string;
+  totalDurationMs: number;
+  spansCount: number;
+  hasErrors: boolean;
+}
+
+export interface EcosystemIntegrationStatus {
+  jira: {
+    status: 'CONNECTED' | 'DISCONNECTED';
+    syncedTicketsCount: number;
+    pendingSlaCount: number;
+  };
+  servicenow: {
+    status: 'CONNECTED' | 'DISCONNECTED';
+    activeChgRequests: number;
+  };
+  pagerduty: {
+    status: 'ONLINE';
+    activeIncidents: number;
+  };
+  scim: {
+    status: 'ACTIVE';
+    provisionedUsersCount: number;
+  };
+}
+

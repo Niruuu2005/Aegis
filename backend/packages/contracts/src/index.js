@@ -26,6 +26,45 @@ export const TargetType = Object.freeze({
   CLOUD: 'cloud'
 });
 
+export const AssetType = Object.freeze({
+  SERVER: 'server',
+  WINDOWS_SERVER: 'windows_server',
+  CLOUD_VM: 'cloud_vm',
+  KUBERNETES_NODE: 'kubernetes_node',
+  NETWORK_APPLIANCE: 'network_appliance',
+  DATABASE: 'database'
+});
+
+export const LifecycleState = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  EPHEMERAL: 'EPHEMERAL',
+  STALE: 'STALE',
+  DECOMMISSIONED: 'DECOMMISSIONED'
+});
+
+export const CloudProvider = Object.freeze({
+  AWS: 'aws',
+  AZURE: 'azure',
+  GCP: 'gcp'
+});
+
+export const CmdbSystem = Object.freeze({
+  SERVICENOW: 'servicenow',
+  JIRA: 'jira'
+});
+
+export const CmdbSyncDirection = Object.freeze({
+  IMPORT: 'import',
+  EXPORT: 'export'
+});
+
+export const NetworkApplianceType = Object.freeze({
+  CISCO_IOS: 'cisco_ios',
+  ARISTA_EOS: 'arista_eos',
+  PALO_ALTO_PANOS: 'palo_alto_panos',
+  FORTINET_FORTIOS: 'fortinet_fortios'
+});
+
 export const PolicyStatus = Object.freeze({
   DRAFT: 'draft',
   PUBLISHED: 'published',
@@ -91,7 +130,8 @@ export const FindingStatus = Object.freeze({
   UNDER_REVIEW: 'UNDER_REVIEW',
   EXCEPTION_GRANTED: 'EXCEPTION_GRANTED',
   FIXED_PENDING_VALIDATION: 'FIXED_PENDING_VALIDATION',
-  CLOSED: 'CLOSED'
+  CLOSED: 'CLOSED',
+  SUPPRESSED: 'SUPPRESSED'
 });
 
 export const FindingSeverity = Object.freeze({
@@ -119,6 +159,26 @@ export const RemediationFormat = Object.freeze({
   ANSIBLE: 'ansible',
   BASH: 'bash',
   POWERSHELL: 'powershell'
+});
+
+export const RemediationStatus = Object.freeze({
+  DRAFT: 'DRAFT',
+  APPROVAL_PENDING: 'APPROVAL_PENDING',
+  APPROVED: 'APPROVED',
+  PREFLIGHT_CAPTURED: 'PREFLIGHT_CAPTURED',
+  EXECUTING: 'EXECUTING',
+  VERIFYING: 'VERIFYING',
+  RESOLVED: 'RESOLVED',
+  FAILED: 'FAILED',
+  ROLLING_BACK: 'ROLLING_BACK',
+  ROLLED_BACK: 'ROLLED_BACK',
+  CANCELLED: 'CANCELLED'
+});
+
+export const RemediationStrategy = Object.freeze({
+  ANSIBLE: 'ANSIBLE',
+  BASH: 'BASH',
+  POWERSHELL: 'POWERSHELL'
 });
 
 /**

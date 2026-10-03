@@ -48,7 +48,7 @@ export function evaluateEvidence(control, evidence) {
       actualRaw = evidence.rawOutput || JSON.stringify(evidence.parsedState);
     }
   } else {
-    actualRaw = evidence.rawOutput || '';
+    actualRaw = evidence.rawOutput || evidence.stdout || '';
   }
 
   const actual = String(actualRaw).trim();

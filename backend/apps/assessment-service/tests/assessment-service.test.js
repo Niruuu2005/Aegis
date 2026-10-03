@@ -102,6 +102,47 @@ describe('Assessment Service HTTP & Contract Unit Tests', () => {
     assert.equal(body.title, 'Invalid Identifier');
   });
 
+  test('POST /api/v1/schedules rejects bad cron syntax with 400', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/schedules`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Bad Schedule',
+        cronExpression: 'bad cron expr',
+        policyId: '00000000-0000-0000-0000-000000000001'
+      })
+    });
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.equal(body.title, 'Invalid Cron Expression');
+  });
+
+  test('POST /api/v1/schedules creates schedule and GET /api/v1/schedules lists it', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/schedules`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Weekly Security Audit',
+        cronExpression: '0 0 * * 0',
+        policyId: '00000000-0000-0000-0000-000000000001',
+        networkZone: 'dmz'
+      })
+    });
+    assert.equal(res.status, 201);
+    const body = await res.json();
+    assert.ok(body.data?.id);
+    assert.equal(body.data?.name, 'Weekly Security Audit');
+
+    const listRes = await fetch(`${baseUrl}/api/v1/schedules`);
+    assert.equal(listRes.status, 200);
+    const listBody = await listRes.json();
+    assert.ok(Array.isArray(listBody.data));
+    assert.ok(listBody.data.some(s => s.id === body.data.id));
+
+    // Clean up
+    await fetch(`${baseUrl}/api/v1/schedules/${body.data.id}`, { method: 'DELETE' });
+  });
+
   test('Requests propagate and return X-Correlation-ID header', async () => {
     const customCorrelation = 'corr-assessment-test-9999';
     const res = await fetch(`${baseUrl}/health/live`, {

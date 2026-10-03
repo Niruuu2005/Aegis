@@ -113,6 +113,7 @@ services:
       NODE_ENV: production
       PORT: 3005
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      VAULT_ADDR: http://vault:8200
       COLLECTOR_USE_FIXTURES: ${COLLECTOR_USE_FIXTURES:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -120,6 +121,8 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      vault:
+        condition: service_started
 
   lab-linux:
     image: rastasheep/ubuntu-sshd:18.04
@@ -127,6 +130,57 @@ services:
     restart: unless-stopped
     ports:
       - "2222:22"
+
+  target-rhel:
+    build:
+      context: targets/linux-rhel
+      dockerfile: Dockerfile
+    container_name: aegis-target-rhel
+    restart: unless-stopped
+    ports:
+      - "2223:22"
+
+  target-windows:
+    build:
+      context: targets/windows-server
+      dockerfile: Dockerfile
+    container_name: aegis-target-windows
+    restart: unless-stopped
+    ports:
+      - "2224:22"
+      - "5985:5985"
+
+  target-database:
+    build:
+      context: targets/database-postgres
+      dockerfile: Dockerfile
+    container_name: aegis-target-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: aegis-audit-123
+      POSTGRES_USER: aegis-audit
+      POSTGRES_DB: enterprise_prod_db
+    ports:
+      - "2225:22"
+      - "5434:5432"
+
+  target-network-appliance:
+    build:
+      context: targets/network-appliance
+      dockerfile: Dockerfile
+    container_name: aegis-target-network-appliance
+    restart: unless-stopped
+    ports:
+      - "2226:22"
+
+  target-k8s-node:
+    build:
+      context: targets/k8s-node
+      dockerfile: Dockerfile
+    container_name: aegis-target-k8s-node
+    restart: unless-stopped
+    ports:
+      - "2227:22"
 
   finding-service:
     build:
@@ -168,6 +222,39 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  remediation-service:
+    build:
+      context: ../..
+      dockerfile: apps/remediation-service/Dockerfile
+    container_name: aegis-remediation-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3008
+      DATABASE_URL: postgres://scm:scm@postgres:5432/remediation_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      VAULT_ADDR: http://vault:8200
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3008:3008"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  vault:
+    image: hashicorp/vault:1.15
+    container_name: aegis-vault
+    restart: unless-stopped
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:-aegis-vault-root-token}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+
   api-gateway:
     build:
       context: ../..
@@ -180,8 +267,10 @@ services:
       ASSET_SERVICE_URL: http://asset-service:3001
       POLICY_SERVICE_URL: http://policy-service:3002
       ASSESSMENT_SERVICE_URL: http://assessment-service:3003
+      JOB_ORCHESTRATOR_URL: http://job-orchestrator:3004
       FINDING_SERVICE_URL: http://finding-service:3006
       AUDIT_SERVICE_URL: http://audit-service:3007
+      REMEDIATION_SERVICE_URL: http://remediation-service:3008
       FEATURE_AUTH_REQUIRED: ${FEATURE_AUTH_REQUIRED:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -194,9 +283,13 @@ services:
         condition: service_started
       assessment-service:
         condition: service_started
+      job-orchestrator:
+        condition: service_started
       finding-service:
         condition: service_started
       audit-service:
+        condition: service_started
+      remediation-service:
         condition: service_started
 
 volumes:

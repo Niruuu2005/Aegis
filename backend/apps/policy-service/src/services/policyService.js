@@ -257,6 +257,8 @@ export class PolicyService {
         c.expected_value,
         c.remediation_script,
         c.remediation_type,
+        c.rego_rule,
+        c.scap_rule_id,
         c.created_at,
         json_agg(
           json_build_object(
@@ -392,4 +394,54 @@ export class PolicyService {
     logger.info('Published policy version (now immutable)', { policyId, versionId, version: current.version, correlationId });
     return updated.rows[0];
   }
+
+  static async addControlToVersion(versionId, controlData, correlationId) {
+    if (!isValidUuid(versionId)) {
+      throw new ProblemDetailsException({
+        type: 'https://aegis.local/errors/validation',
+        title: 'Invalid Identifier',
+        status: 400,
+        detail: 'versionId must be a valid UUID.',
+        correlationId
+      });
+    }
+
+    const {
+      controlCode,
+      title,
+      description,
+      severity = 'medium',
+      platform = 'linux',
+      commandAssertion,
+      operator = 'equals',
+      expectedValue = {},
+      remediationScript,
+      regoRule
+    } = controlData;
+
+    const res = await query(`
+      INSERT INTO controls (
+        policy_version_id, control_code, title, description, severity,
+        platform, command_assertion, operator, expected_value,
+        remediation_script, rego_rule
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      RETURNING *;
+    `, [
+      versionId,
+      controlCode,
+      title || controlCode,
+      description || null,
+      severity.toLowerCase(),
+      platform.toLowerCase(),
+      commandAssertion || 'echo compliant',
+      operator,
+      JSON.stringify(expectedValue),
+      remediationScript || null,
+      regoRule || null
+    ]);
+
+    return res.rows[0];
+  }
 }
+

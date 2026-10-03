@@ -10,9 +10,24 @@ export class SshAdapter {
     const port = target.port || 22;
     const command = control.commandAssertion || control.command_assertion || 'echo compliant';
 
-    // If configured to use fixture or if target is local mock
-    if (process.env.COLLECTOR_USE_FIXTURES === 'true' || host === 'fixture' || !credentials.privateKey) {
+    // If configured to use fixture or if target is local mock/fixture or using mock test credentials
+    if (
+      process.env.COLLECTOR_USE_FIXTURES === 'true' ||
+      host === 'fixture' ||
+      credentials.privateKey === 'MOCK_EPHEMERAL_SSH_PRIVATE_KEY' ||
+      credentials.source === 'IN_MEMORY_SYNTHESIZED' ||
+      credentials.source === 'IN_MEMORY_FALLBACK' ||
+      (typeof credentials.privateKey === 'string' && credentials.privateKey.includes('mock_'))
+    ) {
       return FixtureAdapter.execute(control, target);
+    }
+
+    if (!credentials.privateKey && !credentials.password) {
+      return {
+        status: 'FAILED',
+        output: `No credentials provided for target ${host}:${port}`,
+        exitCode: 255
+      };
     }
 
     return new Promise((resolve) => {
@@ -25,8 +40,12 @@ export class SshAdapter {
         if (!resolved) {
           resolved = true;
           conn.end();
-          logger.warn('SSH command execution timed out, falling back to fixture', { host, command });
-          resolve(FixtureAdapter.execute(control, target));
+          logger.warn('SSH command execution timed out', { host, command });
+          resolve({
+            status: 'FAILED',
+            output: `SSH connection timed out after 5000ms to ${host}:${port}`,
+            exitCode: 124
+          });
         }
       }, 5000);
 
@@ -69,8 +88,12 @@ export class SshAdapter {
         clearTimeout(timeout);
         if (!resolved) {
           resolved = true;
-          logger.warn(`SSH connection error to ${host}:${port} (${err.message}), falling back to deterministic fixture`);
-          resolve(FixtureAdapter.execute(control, target));
+          logger.warn(`SSH connection error to ${host}:${port} (${err.message})`);
+          resolve({
+            status: 'FAILED',
+            output: `SSH connection error to ${host}:${port}: ${err.message}`,
+            exitCode: 255
+          });
         }
       });
 
@@ -80,11 +103,16 @@ export class SshAdapter {
           port,
           username: credentials.username || 'aegis-audit',
           privateKey: credentials.privateKey,
+          password: credentials.password,
           readyTimeout: 3000
         });
       } catch (err) {
         clearTimeout(timeout);
-        resolve(FixtureAdapter.execute(control, target));
+        resolve({
+          status: 'FAILED',
+          output: `SSH connect exception: ${err.message}`,
+          exitCode: 255
+        });
       }
     });
   }

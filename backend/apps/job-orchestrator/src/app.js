@@ -1,6 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { healthRouter } from './routes/healthRoutes.js';
+import { meshRouter } from './routes/meshRoutes.js';
 import { ProblemDetailsException } from '@aegis/contracts';
 import { createLogger } from '@aegis/logger';
 
@@ -33,6 +34,7 @@ app.use((req, res, next) => {
 
 // Mount Routes
 app.use('/health', healthRouter);
+app.use('/api/v1/mesh', meshRouter);
 
 // 404 Handler
 app.use((req, res) => {

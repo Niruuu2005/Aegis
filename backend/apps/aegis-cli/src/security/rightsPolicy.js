@@ -1,4 +1,7 @@
 import { ProblemDetailsException } from '@aegis/contracts';
+import { validatePowerShellCommand, POWERSHELL_PERIMETER_RULES, RIGHTS_DENIED_CATEGORIES } from './powershellPerimeter.js';
+
+export { validatePowerShellCommand, POWERSHELL_PERIMETER_RULES, RIGHTS_DENIED_CATEGORIES };
 
 /**
  * Core SCM Rights Denied Rules
@@ -13,12 +16,6 @@ import { ProblemDetailsException } from '@aegis/contracts';
  * 3. ❌ Deleting files
  * 4. ❌ Direct root SSH login & privilege escalation
  */
-export const RIGHTS_DENIED_CATEGORIES = Object.freeze({
-  FILE_WRITE: 'FILE_WRITE',
-  PERMISSION_MODIFY: 'PERMISSION_MODIFY',
-  FILE_DELETE: 'FILE_DELETE',
-  ROOT_ESCALATION: 'ROOT_ESCALATION'
-});
 
 export const RIGHTS_DENIED_POLICY = Object.freeze([
   {
@@ -105,6 +102,16 @@ export function validateCommand(command, options = {}) {
   }
 
   const isElevated = !!(options && options.isElevated);
+
+  // If evaluating on Windows platform or PowerShell context, execute PowerShell perimeter
+  if (options && (options.platform === 'windows' || options.isPowerShell)) {
+    const psCheck = validatePowerShellCommand(trimmed, options);
+    if (!psCheck.allowed) {
+      if (!(isElevated && psCheck.violation?.category === RIGHTS_DENIED_CATEGORIES.ROOT_ESCALATION)) {
+        return psCheck;
+      }
+    }
+  }
 
   // Split compound commands by semicolon or logical operators for granular evaluation
   // while preserving full-line checks (e.g. redirection operators anywhere in line)
