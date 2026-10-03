@@ -131,6 +131,57 @@ services:
     ports:
       - "2222:22"
 
+  target-rhel:
+    build:
+      context: targets/linux-rhel
+      dockerfile: Dockerfile
+    container_name: aegis-target-rhel
+    restart: unless-stopped
+    ports:
+      - "2223:22"
+
+  target-windows:
+    build:
+      context: targets/windows-server
+      dockerfile: Dockerfile
+    container_name: aegis-target-windows
+    restart: unless-stopped
+    ports:
+      - "2224:22"
+      - "5985:5985"
+
+  target-database:
+    build:
+      context: targets/database-postgres
+      dockerfile: Dockerfile
+    container_name: aegis-target-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: aegis-audit-123
+      POSTGRES_USER: aegis-audit
+      POSTGRES_DB: enterprise_prod_db
+    ports:
+      - "2225:22"
+      - "5434:5432"
+
+  target-network-appliance:
+    build:
+      context: targets/network-appliance
+      dockerfile: Dockerfile
+    container_name: aegis-target-network-appliance
+    restart: unless-stopped
+    ports:
+      - "2226:22"
+
+  target-k8s-node:
+    build:
+      context: targets/k8s-node
+      dockerfile: Dockerfile
+    container_name: aegis-target-k8s-node
+    restart: unless-stopped
+    ports:
+      - "2227:22"
+
   finding-service:
     build:
       context: ../..

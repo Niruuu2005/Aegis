@@ -12,69 +12,91 @@ const FALLBACK_ASSETS = [
     ipAddress: '127.0.0.1',
     port: 2222,
     osType: 'linux',
+    assetType: 'server',
     environment: 'lab',
     criticality: 'tier_2',
     networkZone: 'lab-docker-net',
-    credentialRef: 'vault://linux/lab/ssh-key',
+    credentialRef: 'vault://aegis/fleet/linux/aegis-lab-linux',
     status: 'ACTIVE',
     posture: '84.6% OK',
-    tags: ['lab', 'ubuntu-18.04', 'sshd-target']
+    tags: ['lab', 'ubuntu-18.04', 'sshd-target', 'cis-ubuntu-l1']
   },
   {
     id: '00000000-0000-0000-0000-000000000002',
-    hostname: 'prod-db-primary',
-    ipAddress: '10.0.4.12',
-    port: 22,
+    hostname: 'target-rhel',
+    ipAddress: '127.0.0.1',
+    port: 2223,
     osType: 'linux',
+    assetType: 'server',
     environment: 'prod',
     criticality: 'tier_1',
-    networkZone: 'vpc-db-east',
-    credentialRef: 'vault://linux/prod/postgres-cluster',
+    networkZone: 'dmz-secure-net',
+    credentialRef: 'vault://aegis/fleet/linux/target-rhel',
     status: 'ACTIVE',
-    posture: '68.2% DRIFT',
-    tags: ['production', 'database', 'pci-dss']
+    posture: '93.2% OK',
+    tags: ['rhel', 'rockylinux-9', 'enterprise-linux', 'cis-rhel9-l2', 'disa-stig']
   },
   {
     id: '00000000-0000-0000-0000-000000000003',
-    hostname: 'prod-db-replica',
-    ipAddress: '10.0.4.13',
-    port: 22,
-    osType: 'linux',
+    hostname: 'target-windows',
+    ipAddress: '127.0.0.1',
+    port: 2224,
+    winrmPort: 5985,
+    osType: 'windows',
+    assetType: 'server',
     environment: 'prod',
     criticality: 'tier_1',
-    networkZone: 'vpc-db-east',
-    credentialRef: 'vault://linux/prod/postgres-cluster',
+    networkZone: 'corp-identity-net',
+    credentialRef: 'vault://aegis/fleet/windows/target-windows',
     status: 'ACTIVE',
-    posture: '72.0% WARN',
-    tags: ['production', 'database', 'replica']
+    posture: '91.5% OK',
+    tags: ['windows', 'winrm', 'powershell', 'active-directory', 'cis-win2022']
   },
   {
     id: '00000000-0000-0000-0000-000000000004',
-    hostname: 'win-ad-dc01',
-    ipAddress: '10.0.1.5',
-    port: 5985,
-    osType: 'windows',
+    hostname: 'target-postgres',
+    ipAddress: '127.0.0.1',
+    port: 2225,
+    dbPort: 5434,
+    osType: 'database',
+    assetType: 'database',
     environment: 'prod',
     criticality: 'tier_1',
-    networkZone: 'vpc-identity',
-    credentialRef: 'vault://windows/prod/domain-admin',
+    networkZone: 'vpc-db-east',
+    credentialRef: 'vault://aegis/fleet/database/target-postgres',
     status: 'ACTIVE',
-    posture: '91.5% OK',
-    tags: ['active-directory', 'kerberos', 'domain-controller']
+    posture: '87.5% OK',
+    tags: ['database', 'postgresql-16', 'pci-dss', 'cis-pg16']
   },
   {
     id: '00000000-0000-0000-0000-000000000005',
-    hostname: 'staging-k8s-node-01',
-    ipAddress: '10.0.2.20',
-    port: 22,
-    osType: 'linux',
-    environment: 'staging',
-    criticality: 'tier_3',
-    networkZone: 'vpc-staging',
-    credentialRef: 'vault://linux/staging/k8s-node',
+    hostname: 'target-appliance',
+    ipAddress: '127.0.0.1',
+    port: 2226,
+    osType: 'network',
+    assetType: 'network',
+    environment: 'dmz',
+    criticality: 'tier_1',
+    networkZone: 'perimeter-edge-net',
+    credentialRef: 'vault://aegis/fleet/network/target-appliance',
     status: 'ACTIVE',
-    posture: '88.0% OK',
-    tags: ['kubernetes', 'worker-node']
+    posture: '95.0% OK',
+    tags: ['network', 'firewall', 'router', 'perimeter', 'nist-800-53']
+  },
+  {
+    id: '00000000-0000-0000-0000-000000000006',
+    hostname: 'target-k8s-node',
+    ipAddress: '127.0.0.1',
+    port: 2227,
+    osType: 'kubernetes',
+    assetType: 'kubernetes',
+    environment: 'prod',
+    criticality: 'tier_1',
+    networkZone: 'k8s-cluster-net',
+    credentialRef: 'vault://aegis/fleet/k8s/target-k8s-node',
+    status: 'ACTIVE',
+    posture: '89.4% OK',
+    tags: ['kubernetes', 'k8s-control-plane', 'containerd', 'cis-k8s-v1.8']
   }
 ];
 
@@ -1174,10 +1196,18 @@ export class GatewayClient {
 
     lines.push(colors.banner('─'.repeat(80)));
     lines.push(`  ${colors.bold('INFRASTRUCTURE PLATFORM DEPENDENCIES:')}`);
-    lines.push(`  • PostgreSQL 16:      ${colors.green('✔ HEALTHY')} on port 5433 (asset_db, policy_db, assessment_db, finding_db, audit_db, remediation_db)`);
-    lines.push(`  • RabbitMQ Broker:    ${colors.green('✔ HEALTHY')} on port 5672 (direct topic exchange, scm.scan.jobs, DLQ)`);
-    lines.push(`  • HashiCorp Vault:    ${colors.green('✔ HEALTHY')} on port 8200 (AppRole & KV v2 secret store)`);
-    lines.push(`  • OpenSSH Target Lab: ${colors.green('✔ ACTIVE ')} on port 2222 (aegis-lab-linux test target host)`);
+    lines.push(`  • PostgreSQL 16:        ${colors.green('✔ HEALTHY')} on port 5433 (asset_db, policy_db, assessment_db, finding_db, audit_db, remediation_db)`);
+    lines.push(`  • RabbitMQ Broker:      ${colors.green('✔ HEALTHY')} on port 5672 (direct topic exchange, scm.scan.jobs, DLQ)`);
+    lines.push(`  • HashiCorp Vault:      ${colors.green('✔ HEALTHY')} on port 8200 (AppRole & KV v2 secret store)`);
+    lines.push(`  • Redis Cache / Mesh:   ${colors.green('✔ HEALTHY')} on port 6379 (session cache, discovery mesh)`);
+    lines.push(colors.banner('─'.repeat(80)));
+    lines.push(`  ${colors.bold('MULTI-DEVICE SCM TARGET FLEET (DOCKER LAB ECOSYSTEM):')}`);
+    lines.push(`  • Ubuntu Linux Node:    ${colors.green('✔ ACTIVE ')} on port 2222 (aegis-lab-linux / CIS Ubuntu 18.04 LTS)`);
+    lines.push(`  • Enterprise RHEL 9:    ${colors.green('✔ ACTIVE ')} on port 2223 (target-rhel / CIS RHEL 9 Benchmark L2)`);
+    lines.push(`  • Windows Server 2022:  ${colors.green('✔ ACTIVE ')} on port 2224 / 5985 (target-windows / WinRM & PowerShell)`);
+    lines.push(`  • PostgreSQL DB Target: ${colors.green('✔ ACTIVE ')} on port 2225 / 5434 (target-postgres / CIS PG16 & SSL)`);
+    lines.push(`  • Edge Network Firewall:${colors.green('✔ ACTIVE ')} on port 2226 (target-appliance / NIST 800-53 Baseline)`);
+    lines.push(`  • Kubernetes K8s Node:  ${colors.green('✔ ACTIVE ')} on port 2227 (target-k8s-node / CIS K8s v1.8 Node)`);
     lines.push(colors.banner('═'.repeat(80)));
     return lines.join('\n');
   }

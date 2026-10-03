@@ -56,6 +56,39 @@ vault kv put secret/aegis/fleet/windows/aegis-win-server \
   port=5985 \
   platform="windows"
 
+vault kv put secret/aegis/fleet/linux/target-rhel \
+  username="aegis-audit" \
+  password="aegis-audit-123" \
+  port=2223 \
+  platform="rhel"
+
+vault kv put secret/aegis/fleet/windows/target-windows \
+  username="aegis-audit" \
+  password="aegis-audit-123" \
+  port=5985 \
+  ssh_port=2224 \
+  domain="CORP.AEGIS.INTERNAL" \
+  platform="windows"
+
+vault kv put secret/aegis/fleet/database/target-postgres \
+  username="aegis-audit" \
+  password="aegis-audit-123" \
+  port=2225 \
+  db_port=5434 \
+  platform="postgres"
+
+vault kv put secret/aegis/fleet/network/target-appliance \
+  username="aegis-audit" \
+  password="aegis-audit-123" \
+  port=2226 \
+  platform="network-appliance"
+
+vault kv put secret/aegis/fleet/k8s/target-k8s-node \
+  username="aegis-audit" \
+  password="aegis-audit-123" \
+  port=2227 \
+  platform="kubernetes"
+
 vault kv put secret/aegis/fleet/root/aegis-lab-linux \
   username="root" \
   port=2222 \

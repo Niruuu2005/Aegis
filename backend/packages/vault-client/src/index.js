@@ -28,6 +28,46 @@ const IN_MEMORY_VAULT_STORE = {
     port: 5985,
     platform: 'windows'
   },
+  'aegis/fleet/linux/aegis-lab-linux': {
+    username: 'aegis-audit',
+    privateKey: '-----BEGIN OPENSSH PRIVATE KEY-----\nbW9ja19rZXlfZm9yX2FlZ2lzX2xhYl9saW51eA==\n-----END OPENSSH PRIVATE KEY-----',
+    passphrase: '',
+    port: 2222,
+    platform: 'linux'
+  },
+  'aegis/fleet/linux/target-rhel': {
+    username: 'aegis-audit',
+    password: 'aegis-audit-123',
+    port: 2223,
+    platform: 'rhel'
+  },
+  'aegis/fleet/windows/target-windows': {
+    username: 'aegis-audit',
+    password: 'aegis-audit-123',
+    domain: 'CORP.AEGIS.INTERNAL',
+    port: 5985,
+    sshPort: 2224,
+    platform: 'windows'
+  },
+  'aegis/fleet/database/target-postgres': {
+    username: 'aegis-audit',
+    password: 'aegis-audit-123',
+    port: 2225,
+    dbPort: 5434,
+    platform: 'postgres'
+  },
+  'aegis/fleet/network/target-appliance': {
+    username: 'aegis-audit',
+    password: 'aegis-audit-123',
+    port: 2226,
+    platform: 'network-appliance'
+  },
+  'aegis/fleet/k8s/target-k8s-node': {
+    username: 'aegis-audit',
+    password: 'aegis-audit-123',
+    port: 2227,
+    platform: 'kubernetes'
+  },
   'root/emergency/lab': {
     username: 'root',
     privateKey: '-----BEGIN OPENSSH PRIVATE KEY-----\nbW9ja19yb290X2VlbWVyZ2VuY3lfa2V5\n-----END OPENSSH PRIVATE KEY-----',
